@@ -137,10 +137,18 @@ function render(){
 }
 
 /* ---------- 學生紀錄 ---------- */
+const isWordMode=m=>/背單字|拼字|單字錯題/.test(m), isGramMode=m=>/文法/.test(m);
+const qCount=r=>/拼字/.test(r.mode)?10:(r.total||0);
+const qRight=r=>/拼字/.test(r.mode)?Math.max(0,10-(r.miss||[]).length):/複習/.test(r.mode)?Math.max(0,(r.total||0)-(r.miss||[]).length):(r.right||0);
+function tally(R){const w=R.filter(r=>isWordMode(r.mode)),g=R.filter(r=>isGramMode(r.mode));
+  const sum=(a,f)=>a.reduce((n,r)=>n+f(r),0);
+  return {wq:sum(w,qCount),wr:sum(w,r=>/複習/.test(r.mode)?0:qRight(r)),wn:sum(w.filter(r=>!/複習/.test(r.mode)),qCount),gq:sum(g,qCount),gr:sum(g.filter(r=>!/複習/.test(r.mode)),r=>r.right||0),gn:sum(g.filter(r=>!/複習/.test(r.mode)),qCount)}}
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
 function stats(st){
   const P=PROG[st.sid]||{}, R=RES.filter(r=>r.sid===st.sid), wk=Date.now()-7*864e5;
   const W=(P.wrong||[]).filter(x=>x.kind!=="mc"), M=(P.wrong||[]).filter(x=>x.kind==="mc");
-  return {P,R,week:R.filter(r=>r.t>wk).length,last:R[0]?R[0].t:P.t,W,M,acc:R.length?Math.round(R.filter(r=>!/複習/.test(r.mode)).reduce((a,r)=>a+(r.total?r.right/r.total:0),0)/Math.max(1,R.filter(r=>!/複習/.test(r.mode)).length)*100):null};
+  const T=tally(R);
+  return {P,R,T,week:R.filter(r=>r.t>wk).length,last:R[0]?R[0].t:P.t,W,M,acc:R.length?Math.round(R.filter(r=>!/複習/.test(r.mode)).reduce((a,r)=>a+(r.total?r.right/r.total:0),0)/Math.max(1,R.filter(r=>!/複習/.test(r.mode)).length)*100):null};
 }
 function renderRec(){
   const cls=[...new Set(STU.map(s=>s.cls||""))];
@@ -149,9 +157,9 @@ function renderRec(){
   $("#main").innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">學生練習紀錄</h2>
     ${cls.length>1?`<select id="cf">${["全部",...cls].map(c=>`<option ${c===f?"selected":""}>${esc(c||"（沒分班）")}</option>`).join("")}</select>`:""}</div>
     <p class="note" style="margin:6px 0 10px">點一位學生，看他還不會的單字、文法錯題和每次練習。</p>
-    ${STU.length?`<div class="tw"><table><tr><th>名字</th><th>班級</th><th>課本</th><th>段位</th><th>星星</th><th>連續天數</th><th>7 天內練習</th><th>平均答對率</th><th>還不會的單字</th><th>文法錯題</th><th>最後練習</th></tr>
+    ${STU.length?`<div class="tw"><table><tr><th>名字</th><th>班級</th><th>課本</th><th>段位</th><th>星星</th><th>連續天數</th><th>單字題</th><th>文法題</th><th>文法答對率</th><th>7 天內練習</th><th>平均答對率</th><th>還不會的單字</th><th>文法錯題</th><th>最後練習</th></tr>
     ${list.map(s=>{const x=stats(s);const r=rankOf(x.P.xp||0);return `<tr class="click ${SEL===s.sid?"sel":""}" data-sid="${s.sid}"><td><b>${esc(s.name)}</b></td><td>${esc(s.cls||"")}</td><td>${esc(s.book||"")}</td>
-      <td><span class="pill r${r}">${RANKS[r][1]}</span> <span class="note">${x.P.xp||0} XP</span></td><td class="num">${x.P.stars||0}</td><td class="num">${x.P.streak||0}</td><td class="num">${x.week}</td>
+      <td><span class="pill r${r}">${RANKS[r][1]}</span> <span class="note">${x.P.xp||0} XP</span></td><td class="num">${x.P.stars||0}</td><td class="num">${x.P.streak||0}</td><td class="num">${x.T.wq}</td><td class="num">${x.T.gq}</td><td class="num">${pct(x.T.gr,x.T.gn)}</td><td class="num">${x.week}</td>
       <td class="num">${x.acc==null?"—":x.acc+"%"}</td><td class="num ${x.W.length?"bad":""}">${x.W.length}</td><td class="num ${x.M.length?"bad":""}">${x.M.length}</td><td>${fmt(x.last)}</td></tr>`}).join("")}</table></div>`
     :`<p>還沒有學生，請到「學生帳號」新增。</p>`}</div>
     ${SEL?detailHTML(STU.find(s=>s.sid===SEL)):""}
@@ -164,7 +172,7 @@ function detailHTML(s){
   if(!s)return "";const x=stats(s);
   const W=x.W.slice().sort((a,b)=>(b.n||1)-(a.n||1)), M=x.M.slice().sort((a,b)=>(b.n||1)-(a.n||1));
   return `<div class="card" id="detail"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(s.name)} 的學習狀況</h2><button class="btn ghost sm" id="closeD">關閉</button></div>
-    <div class="stat" style="margin:12px 0 16px"><div>段位<b>${RANKS[rankOf(x.P.xp||0)][1]}</b></div><div>星星<b>${x.P.stars||0}</b></div><div>連續天數<b>${x.P.streak||0}</b></div><div>總練習次數<b>${x.R.length}</b></div><div>已背單字<b>${Object.keys(x.P.learned||{}).length}</b></div></div>
+    <div class="stat" style="margin:12px 0 16px"><div>段位<b>${RANKS[rankOf(x.P.xp||0)][1]}</b></div><div>星星<b>${x.P.stars||0}</b></div><div>連續天數<b>${x.P.streak||0}</b></div><div>總練習次數<b>${x.R.length}</b></div><div>做過的單字題<b>${x.T.wq}</b></div><div>單字答對率<b>${pct(x.T.wr,x.T.wn)}</b></div><div>做過的文法題<b>${x.T.gq}</b></div><div>文法答對率<b>${pct(x.T.gr,x.T.gn)}</b></div><div>已背單字<b>${Object.keys(x.P.learned||{}).length}</b></div></div>
     <div class="two">
       <div><h2 style="font-size:18px">還不會的單字（${W.length}）</h2><div class="items">${W.map(w=>`<div class="it">${itemHTML(w.id)}　<span class="bad">錯 ${w.n||1} 次</span></div>`).join("")||`<p class="note">沒有</p>`}</div></div>
       <div><h2 style="font-size:18px">文法錯題（${M.length}）</h2><div class="items">${M.map(w=>`<div class="it">${itemHTML(w.id)}<div class="bad" style="font-size:13px">錯 ${w.n||1} 次</div></div>`).join("")||`<p class="note">沒有</p>`}</div></div>
