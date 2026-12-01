@@ -157,6 +157,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/\.\.\.|
 const today=()=>new Date().toLocaleDateString("sv");
 const RANKS=[[0,"青銅"],[300,"白銀"],[800,"黃金"],[1600,"白金"],[3000,"鑽石"],[5000,"大師"]];
 const WRONG_MAX=10;
+const LESSONS=["第五課","第六課","第五、六課"];
 const WHALE=`<svg viewBox="0 0 120 76" aria-hidden="true"><path d="M10 46c4-17 22-28 44-28 22 0 38 11 44 24 3-4 8-10 14-11-2 7-5 12-10 15 4 3 6 7 6 11-6-1-10-4-13-7-6 15-24 24-44 24C27 74 7 64 10 46z" fill="#BFD7FF" stroke="#7E8FD8" stroke-width="2" stroke-linejoin="round"/><path d="M16 52c10 10 34 14 56 6" fill="none" stroke="#7E8FD8" stroke-width="2" stroke-linecap="round"/><path d="M18 56c12 9 32 11 50 5-6 9-18 13-30 12-10-1-17-8-20-17z" fill="#E9F1FF"/><circle cx="34" cy="40" r="3" fill="#4A3A5C"/><circle cx="35" cy="39" r="1" fill="#fff"/><ellipse cx="27" cy="47" rx="5" ry="3" fill="#FF9EC0" opacity=".8"/><path d="M33 47q3 3 6 0" fill="none" stroke="#4A3A5C" stroke-width="1.8" stroke-linecap="round"/><path d="M44 14c-2-5 0-9 3-11M50 14c1-5 4-8 8-9M47 14V5" fill="none" stroke="#8EC5FF" stroke-width="2.2" stroke-linecap="round"/><path d="M98 10l1.6 3.6 3.6 1.6-3.6 1.6L98 20.4l-1.6-3.6-3.6-1.6 3.6-1.6z" fill="#FFC94D"/><path d="M110 26l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="#FF9EC0"/></svg>`;
 function sparkle(el){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const r=(el||document.body).getBoundingClientRect();const sy=["✦","♡","✧","★"];for(let k=0;k<10;k++){const i=document.createElement("span");i.className="spark";i.textContent=sy[k%4];i.style.color=["#EE6F9C","#A68BF0","#F2AE1C","#3FBF98"][k%4];i.style.left=(r.left+r.width/2)+"px";i.style.top=(r.top+r.height/2)+"px";const a=Math.random()*6.28,d=50+Math.random()*60;i.style.setProperty("--x",Math.cos(a)*d+"px");i.style.setProperty("--y",Math.sin(a)*d+"px");document.body.appendChild(i);setTimeout(()=>i.remove(),950)}}
 const IC={learn:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg>`,
@@ -166,7 +167,7 @@ wrong:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 
 
 /* ---------- save data (this device) ---------- */
-const DEF=()=>({book:"康軒",lesson:"第三、四課",stars:0,xp:0,streak:0,lastDay:"",learned:{},wrong:[],cells:0,t:0,hist:[]});
+const DEF=()=>({book:"康軒",lesson:"第五、六課",stars:0,xp:0,streak:0,lastDay:"",learned:{},wrong:[],cells:0,t:0,hist:[]});
 let S=DEF(), ME=null; // ME={sid,name,pw,key,book}
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -199,6 +200,7 @@ const speaker=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 /* ---------- home ---------- */
 function home(){
   speechSynthesis?.cancel();
+  if(!LESSONS.includes(S.lesson))S.lesson="第五、六課";
   S.wrong.forEach(x=>{if(x.kind==="spell")x.kind="word"});const r=rankOf(S.xp), W=words(), Qs=qs(), ww=wrongs("word").length, wm=wrongs("mc").length, allW=ww+wm, blocked=allW>=WRONG_MAX;
   const pct=r.next?Math.round((S.xp-r.base)/(r.next[0]-r.base)*100):100;
   $("#app").innerHTML=`
@@ -214,7 +216,7 @@ function home(){
   <div class="card">
     <p class="step">${ME.book?`${esc(ME.book)}版・選範圍`:"選課本和範圍"}</p>
     <div class="seg" id="books" ${ME.book?"hidden":""}>${["康軒","翰林"].map(b=>`<button class="chip" data-b="${b}" aria-pressed="${S.book===b}">${b}</button>`).join("")}</div>
-    <div class="seg" id="less" style="margin-top:8px">${["第三課","第四課","第三、四課"].map(l=>`<button class="chip" data-l="${l}" aria-pressed="${S.lesson===l}">${l==="第三、四課"?"三、四課":l}</button>`).join("")}</div>
+    <div class="seg" id="less" style="margin-top:8px">${LESSONS.map(l=>{const has=DATA.V.some(v=>v.b===S.book&&related(v.s,l));return `<button class="chip" data-l="${l}" aria-pressed="${S.lesson===l}" ${has?"":"disabled"}>${l==="第五、六課"?"五、六課":l}${has?"":"<small>還沒開放</small>"}</button>`}).join("")}</div>
   </div>
   <div class="card">
     <p class="step">今天想練什麼呢？</p>
@@ -451,6 +453,7 @@ function loginView(step="name",cand=[]){
 async function afterLogin(){
   S=Object.assign(DEF(),lsGet(KEY(),{}));
   if(ME.book)S.book=ME.book;
+  if(!LESSONS.includes(S.lesson))S.lesson="第五、六課";
   try{const d=await FS.collection("g7_progress").doc(ME.key).get();
     if(d.exists){const r=d.data();if((r.t||0)>(S.t||0)){S=Object.assign(DEF(),JSON.parse(r.state));lsSet(KEY(),S)}}}catch(e){}
   home();
