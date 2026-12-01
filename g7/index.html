@@ -33,7 +33,7 @@ button,input{font:inherit;color:inherit}
 .gem{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;color:#fff;font-size:26px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 6px 14px rgba(166,139,240,.25);transform:rotate(-6deg)}
 .gem svg{width:30px;height:30px}
 .g0{background:linear-gradient(135deg,#F3B391,#D98763)}.g1{background:linear-gradient(135deg,#D9DDEA,#A6ADC6)}.g2{background:linear-gradient(135deg,#FFE08A,#F2AE1C)}
-.g3{background:linear-gradient(135deg,#A8EEDD,#4FC6B4)}.g4{background:linear-gradient(135deg,#FFB6D3,#A68BF0)}.g5{background:linear-gradient(135deg,#FF9BC2,#FFD36E,#8FE3C8,#A68BF0)}
+.g3{background:linear-gradient(135deg,#A8EEDD,#4FC6B4)}.g4{background:linear-gradient(135deg,#FFB6D3,#A68BF0)}.g5{background:linear-gradient(135deg,#FF9BC2,#FFD36E,#8FE3C8,#A68BF0)}.g6{background:linear-gradient(135deg,#FF7EB3,#C86BFA)}.g7{background:linear-gradient(135deg,#7F7CFF,#FF6FB5)}.g8{background:linear-gradient(135deg,#5B8CFF,#B66DFF,#FF8FC7);box-shadow:0 0 14px #B66DFF88}.g9{background:linear-gradient(135deg,#FFD36E,#FF7A9C,#B66DFF);box-shadow:0 0 18px #FFC24B99}
 .rank{font-size:12px;color:var(--muted);font-weight:700}
 .rank b{display:block;font-family:var(--hand);font-size:26px;color:var(--ink);line-height:1.15}
 .num{text-align:center;font-size:12px;color:var(--muted);font-weight:700;min-width:54px}
@@ -41,7 +41,7 @@ button,input{font:inherit;color:inherit}
 .num.star b{color:var(--gold)}
 .xp{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:500}
 .xpbar{height:10px;border-radius:99px;background:var(--pink-soft);overflow:hidden}.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--lilac));border-radius:99px;transition:width .6s}
-.ladder{grid-column:1/-1;display:flex;justify-content:space-between;gap:4px}
+.ladder{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
 .ladder span{flex:1;text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:3px 0;border-radius:99px;background:#FAF6FC}
 .ladder span.on{color:#fff;background:linear-gradient(90deg,var(--pink),var(--lilac))}
 .ladder span.done{color:var(--pink);background:var(--pink-soft)}
@@ -155,7 +155,7 @@ const related=(a,b)=>{const A=lessons(a),B=lessons(b);for(const x of A)if(B.has(
 const posTags=p=>(p||"").split(/\s+/).filter(Boolean).map(x=>`<span class="pos">${esc(x)}</span>`).join("");
 const norm=s=>String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/\.\.\.|…/g,"").replace(/[.?!,]/g,"").replace(/\s+/g," ").trim();
 const today=()=>new Date().toLocaleDateString("sv");
-const RANKS=[[0,"青銅"],[300,"白銀"],[800,"黃金"],[1600,"白金"],[3000,"鑽石"],[5000,"大師"]];
+const RANKS=[[0,"青銅"],[300,"白銀"],[800,"黃金"],[1600,"白金"],[3000,"鑽石"],[5000,"大師"],[7500,"宗師"],[10000,"傳奇"],[14000,"星耀"],[20000,"王者"]];
 const WRONG_MAX=10;
 const LESSONS=["第五課","第六課","第五、六課"];
 const WHALE=`<svg viewBox="0 0 120 76" aria-hidden="true"><path d="M10 46c4-17 22-28 44-28 22 0 38 11 44 24 3-4 8-10 14-11-2 7-5 12-10 15 4 3 6 7 6 11-6-1-10-4-13-7-6 15-24 24-44 24C27 74 7 64 10 46z" fill="#BFD7FF" stroke="#7E8FD8" stroke-width="2" stroke-linejoin="round"/><path d="M16 52c10 10 34 14 56 6" fill="none" stroke="#7E8FD8" stroke-width="2" stroke-linecap="round"/><path d="M18 56c12 9 32 11 50 5-6 9-18 13-30 12-10-1-17-8-20-17z" fill="#E9F1FF"/><circle cx="34" cy="40" r="3" fill="#4A3A5C"/><circle cx="35" cy="39" r="1" fill="#fff"/><ellipse cx="27" cy="47" rx="5" ry="3" fill="#FF9EC0" opacity=".8"/><path d="M33 47q3 3 6 0" fill="none" stroke="#4A3A5C" stroke-width="1.8" stroke-linecap="round"/><path d="M44 14c-2-5 0-9 3-11M50 14c1-5 4-8 8-9M47 14V5" fill="none" stroke="#8EC5FF" stroke-width="2.2" stroke-linecap="round"/><path d="M98 10l1.6 3.6 3.6 1.6-3.6 1.6L98 20.4l-1.6-3.6-3.6-1.6 3.6-1.6z" fill="#FFC94D"/><path d="M110 26l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="#FF9EC0"/></svg>`;
