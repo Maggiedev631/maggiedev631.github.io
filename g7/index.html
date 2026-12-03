@@ -51,6 +51,18 @@ button,input{font:inherit;color:inherit}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 10px;font-weight:700;font-size:15px;cursor:pointer;text-align:center;color:var(--muted);transition:all .2s}
 .chip[aria-pressed="true"]{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:0 4px 10px rgba(238,111,156,.3)}
+.daily .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.daily .dn{font-family:var(--round);font-weight:700;color:var(--pink);background:var(--pink-soft);border-radius:99px;padding:3px 12px}
+.dlist{display:grid;gap:8px}
+.dt{display:flex;align-items:center;gap:10px;background:#FFF8FB;border-radius:16px;padding:10px 12px}
+.dt .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#fff;color:var(--pink);flex:none}
+.dt .ic svg{width:21px;height:21px}
+.dt .dm{flex:1;min-width:0}.dt .dm b{font-size:15.5px}
+.dbar{height:8px;border-radius:99px;background:#F6E6EF;margin-top:5px;overflow:hidden}.dbar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--lilac));border-radius:99px}
+.dt .dv{font-family:var(--round);font-weight:700;font-size:15px;min-width:44px;text-align:right}
+.dt .dr{font-size:12.5px;font-weight:700;color:var(--gold);min-width:34px;text-align:right}
+.dt.ok{background:#EAFBF4}.dt.ok .dv{color:#1F9E7A}.dt.ok .dbar i{background:#4FC6A0}
+.dmsg{margin:2px 0;font-weight:700;color:#1F9E7A;background:#EAFBF4;border-radius:12px;padding:6px 12px}
 .missions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mission{border:none;border-radius:22px;padding:16px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:150px;position:relative;transition:transform .18s,box-shadow .18s}
 .mission:hover:not(:disabled){transform:translateY(-3px)}
@@ -167,7 +179,7 @@ wrong:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 
 
 /* ---------- save data (this device) ---------- */
-const DEF=()=>({book:"康軒",lesson:"第五、六課",stars:0,xp:0,streak:0,lastDay:"",learned:{},wrong:[],cells:0,t:0,hist:[]});
+const DEF=()=>({book:"康軒",lesson:"第五、六課",stars:0,xp:0,streak:0,lastDay:"",learned:{},wrong:[],cells:0,t:0,hist:[],daily:null,dailyDays:0});
 let S=DEF(), ME=null; // ME={sid,name,pw,key,book}
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -176,8 +188,23 @@ let syncT=null;
 function save(){S.t=Date.now();lsSet(KEY(),S);clearTimeout(syncT);syncT=setTimeout(pushProgress,2500)}
 async function pushProgress(){if(!FS||!ME)return;try{await FS.collection("g7_progress").doc(ME.key).set({sid:ME.sid,name:ME.name,pw:ME.pw,state:JSON.stringify(S),t:S.t})}catch(e){}}
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32)}
-async function logResult(mode,right,total,missIds){S.hist=[{mode,book:S.book,lesson:S.lesson,right,total,miss:missIds,t:Date.now()},...(S.hist||[])].slice(0,80);save();if(!FS||!ME)return;
+async function logResult(mode,right,total,missIds){tickDaily(mode,right);S.hist=[{mode,book:S.book,lesson:S.lesson,right,total,miss:missIds,t:Date.now()},...(S.hist||[])].slice(0,80);save();if(!FS||!ME)return;
   try{await FS.collection("g7_results").add({sid:ME.sid,name:ME.name,pw:ME.pw,mode,book:S.book,lesson:S.lesson,right,total,miss:missIds,xp:S.xp,stars:S.stars,t:Date.now()})}catch(e){}}
+const DTASK=[
+ {k:"g",n:30,ic:"gram",t:"文法闖關答對 30 題",u:"題",star:2},
+ {k:"l",n:3,ic:"learn",t:"背單字 3 輪（15 個）",u:"輪",star:1},
+ {k:"s",n:1,ic:"spell",t:"拼字挑戰 1 次",u:"次",star:1},
+ {k:"r",n:3,ic:"wrong",t:"錯題練熟 3 題",u:"題",star:1}];
+const DBONUS_STAR=5, DBONUS_XP=50; let DMSG=[];
+function daily(){const d=today();if(!S.daily||S.daily.d!==d)S.daily={d,g:0,l:0,s:0,r:0,got:{}};return S.daily}
+function dVal(t){const D=daily();if(t.k==="r"&&D.r<t.n&&!wrongs("word").length&&!wrongs("mc").length&&(D.g||D.l||D.s))return t.n;return Math.min(D[t.k]||0,t.n)}
+function checkDaily(){const D=daily();DTASK.forEach(t=>{if(!D.got[t.k]&&dVal(t)>=t.n){D.got[t.k]=1;S.stars+=t.star;DMSG.push(`每日任務「${t.t}」完成！+${t.star} 顆星`)}});
+  if(!D.got.all&&DTASK.every(t=>D.got[t.k])){D.got.all=1;S.stars+=DBONUS_STAR;S.xp+=DBONUS_XP;S.dailyDays=(S.dailyDays||0)+1;DMSG.push(`今天的每日任務全部完成！再送 ${DBONUS_STAR} 顆星 +${DBONUS_XP} XP`)}save()}
+function tickDaily(mode,right){const D=daily();if(mode==="文法闖關")D.g+=right;else if(mode==="背單字")D.l++;else if(mode==="拼字挑戰")D.s++;else if(/錯題複習/.test(mode))D.r+=right;checkDaily()}
+function dailyHTML(){const D=daily();const n=DTASK.filter(t=>D.got[t.k]).length;
+  return `<div class="card daily"><div class="dh"><p class="step" style="margin:0">今日任務</p><span class="dn">${D.got.all?"全部完成 ★":`${n} / ${DTASK.length}`}</span></div>
+  <div class="dlist">${DTASK.map(t=>{const v=dVal(t),ok=!!D.got[t.k];return `<div class="dt ${ok?"ok":""}"><span class="ic">${IC[t.ic]}</span><div class="dm"><b>${t.t}</b><div class="dbar"><i style="width:${v/t.n*100}%"></i></div></div><span class="dv">${ok?"✓":`${v}/${t.n}`}</span><span class="dr">+${t.star}★</span></div>`}).join("")}</div>
+  <p class="note" style="margin:8px 0 0">${D.got.all?`太棒了！明天再來挑戰。已完成每日任務 ${S.dailyDays||0} 天`:`全部完成再送 ${DBONUS_STAR} 顆星 +${DBONUS_XP} XP！每天晚上 12 點重新開始`}</p></div>`}
 function addXP(n){S.xp+=n;const d=today();if(S.lastDay!==d){const y=new Date(Date.now()-864e5).toLocaleDateString("sv");S.streak=S.lastDay===y?S.streak+1:1;S.lastDay=d}save()}
 function rankOf(xp){let r=RANKS[0],next=null,idx=0;for(let i=0;i<RANKS.length;i++){if(xp>=RANKS[i][0]){r=RANKS[i];next=RANKS[i+1]||null;idx=i}}return {name:r[1],base:r[0],next,idx}}
 function addWrong(kind,id){const k=kind==="mc"?"mc":"word";let w=S.wrong.find(x=>x.id===id);if(w){w.ok=0;w.n=(w.n||1)+1;w.t=Date.now()}else S.wrong.push({kind:k,id,ok:0,n:1,t:Date.now()});save()}
@@ -201,7 +228,7 @@ const speaker=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function home(){
   speechSynthesis?.cancel();
   if(!LESSONS.includes(S.lesson))S.lesson="第五、六課";
-  S.wrong.forEach(x=>{if(x.kind==="spell")x.kind="word"});const r=rankOf(S.xp), W=words(), Qs=qs(), ww=wrongs("word").length, wm=wrongs("mc").length, allW=ww+wm, blocked=allW>=WRONG_MAX;
+  S.wrong.forEach(x=>{if(x.kind==="spell")x.kind="word"});checkDaily();DMSG=[];const r=rankOf(S.xp), W=words(), Qs=qs(), ww=wrongs("word").length, wm=wrongs("mc").length, allW=ww+wm, blocked=allW>=WRONG_MAX;
   const pct=r.next?Math.round((S.xp-r.base)/(r.next[0]-r.base)*100):100;
   $("#app").innerHTML=`
   <div class="title">${WHALE}<div style="flex:1"><h1>國一英文練功房</h1><small>Hi, ${esc(ME.name)}！　<button class="linkbtn" id="mine">我的紀錄</button>　<button class="linkbtn" id="logout">不是我？登出</button></small></div></div>
@@ -218,6 +245,7 @@ function home(){
     <div class="seg" id="books" ${ME.book?"hidden":""}>${["康軒","翰林"].map(b=>`<button class="chip" data-b="${b}" aria-pressed="${S.book===b}">${b}</button>`).join("")}</div>
     <div class="seg" id="less" style="margin-top:8px">${LESSONS.map(l=>{const has=DATA.V.some(v=>v.b===S.book&&related(v.s,l));return `<button class="chip" data-l="${l}" aria-pressed="${S.lesson===l}" ${has?"":"disabled"}>${l==="第五、六課"?"五、六課":l}${has?"":"<small>還沒開放</small>"}</button>`}).join("")}</div>
   </div>
+  ${dailyHTML()}
   <div class="card">
     <p class="step">今天想練什麼呢？</p>
     ${blocked?`<p class="warn">錯題本已經有 ${allW} 題，先把錯題練熟才能開始新任務！</p>`:""}
@@ -415,9 +443,10 @@ function myRecords(){
 function result(msg,score,miss,again,againLabel){
   speechSynthesis?.cancel();
   $("#app").innerHTML=`<div class="card result">${WHALE.replace("<svg ","<svg class=\"whale\" ")}<div class="big">${esc(score)}</div><h2 style="margin:0;font-size:20px">${esc(msg)}</h2>
-    <div class="stars">★ 目前 ${S.stars} 顆星</div>
+    ${DMSG.map(m=>`<p class="dmsg">${esc(m)}</p>`).join("")}<div class="stars">★ 目前 ${S.stars} 顆星</div>
     ${miss.length?`<div class="list"><p class="note">這些要再多看幾次（已放進錯題本）：</p>${miss.map(([a,b])=>`<div><b>${esc(a)}</b><span>${blank(b)}</span></div>`).join("")}</div>`:""}
     <div class="row" style="width:100%"><button class="btn ghost" id="h">回首頁</button><button class="btn" id="a">${esc(againLabel)}</button></div></div>`;
+  if(DMSG.length)sparkle($(".result"));DMSG=[];
   $("#h").onclick=home; $("#a").onclick=()=>{if(wrongs("word").length+wrongs("mc").length>=WRONG_MAX&&!/wrongBook|review/.test(String(again)))home();else again()};
 }
 /* ---------- 登入 ---------- */
