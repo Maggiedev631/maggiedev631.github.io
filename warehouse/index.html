@@ -64,7 +64,7 @@ window.FIREBASE_CONFIG={apiKey:"AIzaSyCMLopKavGeDAZn3fQH12oCQarA8FgbP1k",authDom
     <div>
       <span class="brand">傑立文理補習班・倉庫管理</span>
       <h1 id="whTitle" class="logo">華山倉庫</h1>
-      <div class="meta"><span id="whDate">盤點日期：—</span><span id="whMgr">負責人：—</span><span class="role" id="role">連線中…</span><button id="editWh" class="link" hidden>編輯倉庫資訊</button><span id="who"></span><button id="logout" class="link" hidden>登出</button></div>
+      <div class="meta"><span id="whDate">盤點日期：—</span><span id="whMgr">負責人：—</span><span class="role" id="role">連線中…</span><button id="editWh" class="link" hidden>編輯倉庫資訊</button><span id="who"></span><button id="chPin" class="link" hidden>改密碼</button><button id="logout" class="link" hidden>登出</button></div>
     </div>
     <svg class="art" viewBox="0 0 300 230" aria-hidden="true">
       <circle cx="176" cy="112" r="84" fill="#fde8f3"/>
@@ -83,7 +83,7 @@ window.FIREBASE_CONFIG={apiKey:"AIzaSyCMLopKavGeDAZn3fQH12oCQarA8FgbP1k",authDom
 body.out main>*:not(#gate){display:none!important}body:not(.out) #gate{display:none}
 #gate{max-width:470px;margin:40px auto;background:#fff;border:1.5px solid var(--line);border-radius:24px;padding:28px 24px;text-align:center;box-shadow:0 8px 28px rgb(214 63 151/.1)}
 #gate h2{margin:0 0 6px;font-size:24px}#gate p{color:var(--mute);margin:6px 0 18px}
-#gate .gbtn{width:100%}
+#gate .gbtn{width:100%;margin-top:4px}#gate select{padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:17px}#lgPin,#ownPin,#ownPin2{font-size:22px;letter-spacing:.4em;text-align:center}
 #gate details{text-align:left;margin-top:18px;border-top:1px dashed var(--line);padding-top:12px}
 #gate summary{cursor:pointer;font-weight:700;color:var(--mag2)}
 #gate .pw{display:grid;gap:8px;margin-top:10px}#gate input{padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;width:100%}
@@ -94,22 +94,24 @@ body.out main>*:not(#gate){display:none!important}body:not(.out) #gate{display:n
 </style>
 <main class="wrap">
   <section id="gate">
-    <div id="inapp" hidden><b>請改用 Safari 或 Chrome 打開</b><br>LINE、Facebook 裡面的瀏覽器不能用 Google 登入。請按右上角「⋯」選「用瀏覽器開啟」。</div>
-    <div id="login">
+    <div id="wait"><h2>讀取中…</h2><p id="waitMsg">正在連線，請稍候。</p></div>
+    <div id="login" hidden>
       <h2>老師登入</h2>
-      <p>用你的 Google 帳號登入，就能查看倉庫物品、遞交借用申請。</p>
-      <button class="btn gbtn" id="gLogin" type="button">用 Google 登入</button>
-      <details id="pwBox"><summary>Google 登入不了？改用 Email＋密碼</summary>
-        <div class="pw"><input id="pwE" type="email" placeholder="Email（要跟名單上的一樣）" autocomplete="username"><input id="pwP" type="password" placeholder="密碼（至少 6 個字）" autocomplete="current-password">
-        <div class="row"><button class="btn sm" id="pwIn" type="button">登入</button><button class="btn ghost sm" id="pwUp" type="button">第一次使用：建立帳號</button><button class="link" id="pwFg" type="button">忘記密碼</button></div></div>
-      </details>
+      <p>選你的名字，輸入 6 位數密碼。登入一次後，這台手機或電腦會記住你，不用每次輸入。</p>
+      <div class="pw" style="text-align:left">
+        <label style="display:grid;gap:4px;font-weight:700">你的名字<select id="lgName"></select></label>
+        <label style="display:grid;gap:4px;font-weight:700">6 位數密碼<input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••••"></label>
+        <button class="btn gbtn" id="lgBtn" type="button">登入</button>
+      </div>
+      <p class="sub" style="margin-top:14px">忘記密碼請找 Maggie 重設。</p>
     </div>
-    <div id="wait" hidden><h2>讀取中…</h2><p id="waitMsg">正在連線到資料庫，請稍候。</p></div>
-    <div id="verify" hidden><h2>驗證 Email</h2><p>已寄驗證信到 <b id="vMail"></b>，請到信箱按連結，再回來按下面的按鈕。</p><div class="row" style="justify-content:center"><button class="btn sm" id="vDone" type="button">我已經驗證了</button><button class="btn ghost sm" id="vRe" type="button">重寄驗證信</button></div></div>
-    <div id="setup" hidden><h2>第一次設定</h2><p style="margin-bottom:8px">倉庫系統還沒有擁有者。按下面的按鈕，你就會成為擁有者，系統會自動建立：</p>
-      <ul><li>華山倉庫 27 項物品（分類、編號、小標籤）</li><li>老師名單（先只有你；之後到「權限設定」一次貼上全部老師）</li></ul>
-      <label style="display:grid;gap:4px;font-weight:700;margin-bottom:12px">你的名字<input id="ownName" value="Maggie" maxlength="30"></label>
-      <button class="btn gbtn" id="doSetup" type="button">完成設定，成為擁有者</button></div>
+    <div id="setup" hidden><h2>第一次設定</h2><p style="margin-bottom:8px">倉庫系統還沒有擁有者。設定好你的名字和 6 位數密碼，你就是擁有者，系統會自動建立華山倉庫 27 項物品。</p>
+      <div class="pw" style="text-align:left">
+        <label style="display:grid;gap:4px;font-weight:700">你的名字<input id="ownName" value="Maggie" maxlength="30"></label>
+        <label style="display:grid;gap:4px;font-weight:700">設定 6 位數密碼<input id="ownPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label>
+        <label style="display:grid;gap:4px;font-weight:700">再輸入一次<input id="ownPin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label>
+        <button class="btn gbtn" id="doSetup" type="button">完成設定</button>
+      </div></div>
     <div id="gmsg"></div>
   </section>
   <div class="stats"><div class="stat"><b class="num" id="sItems">0</b><span>品項</span></div><div class="stat hot"><b class="num" id="sOut">0</b><span>借出中</span></div><div class="stat sk"><b class="num" id="sPend">0</b><span>待審申請</span></div></div>
@@ -229,20 +231,20 @@ let saved='huashan';try{saved=localStorage.getItem('wh')||saved}catch(e){}
 const S={wh:WHS.some(w=>w.id===saved)?saved:'huashan',view:'inventory',q:'',items:[],whs:{},reqs:[],decs:{},loans:[],uid:null,admin:false,canApply:null,rf:'pending',lf:'open',names:{},ready:false,tag:'',cat:'',edit:false,pre:new Set(),hold:false,layout:'grid'};
 try{const l=localStorage.getItem('layout');if(l==='list'||l==='grid')S.layout=l}catch(e){}
 let db=null,user=null,assets=null,modalSubmit=null,photoFor=null;
+const em=x=>String(x.email).trim().toLowerCase();
 S.staff=[];S.owner=false;S.plat=false;S.cw=null;S.email='';
 function calcAdmin(){S.admin=S.owner||(S.plat&&!!S.email&&S.staff.some(p=>p.admin&&String(p.email).toLowerCase()===S.email));S.canApply=S.admin||S.plat?true:S.cw}
-const myName=()=>S.staff.find(p=>String(p.email).toLowerCase()===S.email)?.name||'';
-const em=x=>String(x.email).trim().toLowerCase();
-async function saveStaff(list){await db.doc('settings/staff').set({owner:S.ownerEmail,list,emails:list.map(em),admins:list.filter(x=>x.admin).map(em)})}
+const myName=()=>S.staff.find(p=>em(p)===S.email)?.name||'';
+async function saveStaff(list){await db.doc('settings/staff').set({owner:S.ownerEmail,list,emails:list.map(em),admins:list.filter(x=>x.admin).map(em)});await FS.collection('wh_public').doc('names').set({list:list.map(x=>({name:x.name,id:em(x)}))})}
 function rPerm(){
   const L=S.staff;
-  $('#v-perm').innerHTML=`<div class="steps"><b>怎麼開權限（兩步驟）</b><ol>
-  <li>名單上的老師用自己的 Google 帳號登入就能使用；不在名單上的人登入了也看不到資料。</li>
-  <li>在下面切換「管理者」：只有管理者可以新增、修改、上傳照片、審核和登記借還；其他老師可以查看清單和申請借用。</li></ol>
+  $('#v-perm').innerHTML=`<div class="steps"><b>怎麼新增老師</b><ol>
+  <li>在下面填老師名字和一組 6 位數密碼，按「新增老師」，再把密碼告訴那位老師。</li>
+  <li>老師打開網站，選自己的名字、輸入密碼就能登入；登入後可以按上方的「改密碼」換成自己的。</li>
+  <li>切換「管理者」：只有管理者可以新增、修改、上傳照片、審核和登記借還；其他老師可以查看清單和申請借用。</li></ol>
   <div class="bar" style="margin:12px 0 0"><button class="btn ghost sm" data-act="copyLink">複製網站連結</button><span class="sub" id="cpMsg"></span></div></div>
-  <div class="perm"><table class="stack"><thead><tr><th>老師</th><th>Email</th><th>權限</th><th></th></tr></thead><tbody>${L.map((p,i)=>`<tr><td><b>${esc(p.name)}</b></td><td class="sub">${esc(p.email)}</td><td><button class="sw" data-act="toggleAdmin" data-i="${i}" aria-pressed="${!!p.admin}">${p.admin?'✓ 管理者':'一般（可申請）'}</button></td><td class="r"><button class="link" data-act="rmStaff" data-i="${i}">移除</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">還沒有名單</td></tr>'}</tbody></table></div>
-  <form class="form" id="bulkForm" style="max-width:none"><label>一次貼上多位老師（每行一位：名字, Email）<textarea name="t" rows="5" placeholder="意晴, teacher1@gmail.com&#10;育惠, teacher2@gmail.com"></textarea></label><div><button class="btn">全部加入</button></div></form>
-  <form class="form" id="staffForm" style="max-width:none"><div class="two"><label>老師名字<input name="n" required maxlength="30"></label><label>Google 帳號 Email<input name="e" type="email" required maxlength="120"></label></div><div><button class="btn">新增老師</button></div></form>
+  <div class="perm"><table class="stack"><thead><tr><th>老師</th><th>權限</th><th></th></tr></thead><tbody>${L.map((p,i)=>`<tr><td><b>${esc(p.name)}</b>${em(p)===S.ownerEmail?' <span class="sub">（擁有者）</span>':''}</td><td>${em(p)===S.ownerEmail?'<span class="sw" aria-pressed="true" style="display:inline-block">✓ 擁有者</span>':`<button class="sw" data-act="toggleAdmin" data-i="${i}" aria-pressed="${!!p.admin}">${p.admin?'✓ 管理者':'一般（可申請）'}</button>`}</td><td class="r">${em(p)===S.ownerEmail?'':`<button class="link" data-act="resetPin" data-i="${i}">重設密碼</button>　<button class="link" data-act="rmStaff" data-i="${i}">移除</button>`}</td></tr>`).join('')}</tbody></table></div>
+  <form class="form" id="staffForm" style="max-width:none"><div class="two"><label>老師名字<input name="n" required maxlength="30"></label><label>6 位數密碼<input name="p" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="例如 135790"></label></div><div><button class="btn">新增老師</button></div></form>
   <p class="sub">你是擁有者，永遠都有管理權限，也只有你能改這份名單。</p>`;
 }
 const tagsOf=i=>Array.isArray(i.tags)?i.tags:[];
@@ -257,7 +259,7 @@ const whName=id=>(S.whs[id]?.name)||WHS.find(w=>w.id===id)?.name||id;
 const openLoans=()=>S.loans.filter(l=>!l.ret);
 const reqStatus=r=>S.decs[r.id]?.status||(r.cancelled?'cancelled':'pending');
 const ST={pending:['待審核',''],approved:['已核准','ok'],rejected:['已退回','out'],cancelled:['已取消','no']};
-const who=id=>id?(S.staff.find(p=>String(p.email).toLowerCase()===String(id).toLowerCase())?.name||String(id).split('@')[0]):'—';
+const who=id=>{if(!id)return'—';const k=String(id).toLowerCase();return S.staff.find(p=>em(p)===k||(p.old||[]).includes(k))?.name||'已移除的老師'};
 function notice(t){const n=$('#notice');n.textContent=t||'';n.hidden=!t}
 async function resolveNames(ids){return;if(!user)return;ids=[...new Set(ids.filter(i=>i&&!S.names[i]))];if(!ids.length)return;try{const ps=await user.profiles(ids);for(const i of ids)S.names[i]=ps?.[i]?.name||'某位同事';render()}catch(e){}}
 
@@ -444,6 +446,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.act==='layout'){S.layout=b.dataset.v;try{localStorage.setItem('layout',S.layout)}catch(x){}return rInv()}
   if(b.dataset.act==='copyLink'){const t=location.origin+location.pathname;try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent='已複製 ✓'}catch(x){$('#cpMsg').textContent=t}return}
   if(b.dataset.act==='copyEmails'){const t=S.staff.map(p=>p.email).join(', ');try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent='已複製 ✓'}catch(x){$('#cpMsg').textContent=t}return}
+  if(b.dataset.act==='resetPin'){if(!S.owner)return;const i=+b.dataset.i,p=S.staff[i];if(!p)return;pinModal('重設「'+p.name+'」的密碼','新的 6 位數密碼',async pin=>{const id=await makeAccount(pin);const L=S.staff.map(x=>({...x}));L[i]={...L[i],email:id,old:[...(L[i].old||[]),L[i].email]};await saveStaff(L);notice('已重設「'+p.name+'」的密碼，請把新密碼告訴他。')});return}
   if(b.dataset.act==='toggleAdmin'||b.dataset.act==='rmStaff'){if(!S.owner||!db)return;const i=+b.dataset.i,L=S.staff.map(p=>({...p}));if(!L[i])return;
     if(b.dataset.act==='toggleAdmin')L[i].admin=!L[i].admin;else{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='確定移除？';return}L.splice(i,1)}
     b.disabled=true;try{await saveStaff(L)}catch(x){fail(x);b.disabled=false}return}
@@ -495,13 +498,12 @@ document.addEventListener('paste',e=>{if($('#modal').hidden||!S.cur||!S.admin||!
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('drop')){e.preventDefault();e.target.click()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
 document.addEventListener('submit',async e=>{
-  if(e.target.id==='staffForm'){e.preventDefault();if(!S.owner||!db)return;const f=new FormData(e.target),n=String(f.get('n')).trim(),em=String(f.get('e')).trim().toLowerCase();
-    if(S.staff.some(p=>String(p.email).toLowerCase()===em))return notice('這個 Email 已經在名單裡了。');
-    try{await saveStaff([...S.staff,{name:n,email:em,admin:false}]);e.target.reset();notice('')}catch(x){fail(x)}return}
-  if(e.target.id==='bulkForm'){e.preventDefault();if(!S.owner||!db)return;const have=new Set(S.staff.map(p=>String(p.email).toLowerCase())),add=[],bad=[];
-    for(const line of String(new FormData(e.target).get('t')).split(/\n+/)){const l=line.trim();if(!l)continue;const m=/^(.+?)[\s,，、\t]+([^\s,，、]+@[^\s,，、]+)$/.exec(l);if(!m){bad.push(l);continue}const e2=m[2].toLowerCase();if(have.has(e2))continue;have.add(e2);add.push({name:m[1].trim(),email:e2,admin:false})}
-    if(!add.length)return notice(bad.length?'看不懂這幾行：'+bad.join('、'):'沒有新的老師要加入。');
-    try{await saveStaff([...S.staff,...add]);e.target.reset();notice('已加入 '+add.length+' 位老師'+(bad.length?'；看不懂的行：'+bad.join('、'):'。'))}catch(x){fail(x)}return}
+  if(e.target.id==='staffForm'){e.preventDefault();if(!S.owner||!db)return;const f=new FormData(e.target),n=String(f.get('n')).trim(),pin=String(f.get('p')).trim();
+    if(!/^\d{6}$/.test(pin))return notice('密碼要剛好 6 位數字。');
+    if(S.staff.some(p=>p.name===n))return notice('名單裡已經有「'+n+'」了，請換個名字（例如加姓氏）。');
+    const btn=e.target.querySelector('button');btn.disabled=true;
+    try{const id=await makeAccount(pin);await saveStaff([...S.staff,{name:n,email:id,admin:false}]);e.target.reset();notice('已新增「'+n+'」，請把密碼告訴他。')}catch(x){notice(authMsg(x))}
+    btn.disabled=false;return}
   if(e.target.id!=='applyForm')return;e.preventDefault();if(!db)return notice('資料庫尚未連線。');
   const fd=new FormData(e.target),ids=fd.getAll('it');
   const items=ids.map(i=>S.items.find(x=>x.id===i)).filter(Boolean).map(i=>({id:i.id,name:i.no+' '+i.name}));
@@ -524,22 +526,37 @@ function wrapDoc(p){const[c,id]=p.split('/');const r=FS.collection('wh_'+c).doc(
 function wrapCol(c){const r=FS.collection('wh_'+c);return{doc:id=>wrapDoc(c+'/'+id),add:async d=>{const x=await r.add(d);return{id:x.id}},
   onSnapshot:(f,e)=>r.onSnapshot(s=>f({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache}}),e)}}
 const toDataURL=b=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)});
-const gate=(v,msg)=>{document.body.classList.add('out');for(const k of['login','verify','setup','wait'])$('#'+k).hidden=k!==v;$('#gmsg').textContent=msg||''};
+const DOM='@jeli-wh.app';
+const gate=(v,msg)=>{document.body.classList.add('out');for(const k of['login','setup','wait'])$('#'+k).hidden=k!==v;$('#gmsg').textContent=msg||''};
+const AE={'auth/invalid-credential':'密碼不對，請再試一次。','auth/wrong-password':'密碼不對，請再試一次。','auth/user-not-found':'找不到這位老師的帳號，請找 Maggie。','auth/too-many-requests':'錯太多次了，請等幾分鐘再試。','auth/weak-password':'密碼要 6 位數。','auth/operation-not-allowed':'Firebase 還沒開啟「電子郵件/密碼」登入方式（Authentication → Sign-in method）。','auth/network-request-failed':'網路連不上，請檢查網路。','auth/requires-recent-login':'為了安全，請先登出再登入一次，再改密碼。'};
+const authMsg=x=>AE[x?.code]||(x?.code==='permission-denied'?'沒有權限（請確認 Firebase 規則已更新）。':'發生錯誤：'+(x?.code||x?.message));
+const newId=()=>'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+DOM;
+async function makeAccount(pin){
+  if(!/^\d{6}$/.test(pin))throw{code:'auth/weak-password'};
+  const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec');
+  const id=newId();await sec.auth().createUserWithEmailAndPassword(id,pin);await sec.auth().signOut();return id;
+}
+function pinModal(title,label,go){
+  openModal(`<h2>${esc(title)}</h2><label>${esc(label)}<input name="pin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" type="password" style="font-size:22px;letter-spacing:.4em;text-align:center"></label><label>再輸入一次<input name="pin2" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" type="password" style="font-size:22px;letter-spacing:.4em;text-align:center"></label>`,async f=>{
+    if(!/^\d{6}$/.test(f.pin))throw{message:'密碼要剛好 6 位數字。'};if(f.pin!==f.pin2)throw{message:'兩次輸入的密碼不一樣。'};
+    try{await go(f.pin)}catch(x){throw{message:authMsg(x)}}});acts();
+}
 function startData(u){
   if(started)return;started=true;
   S.email=String(u.email||'').toLowerCase();S.uid=S.email;S.plat=true;S.cw=true;
   db={collection:wrapCol,doc:wrapDoc};
   assets={upload:async b=>{const d=await toDataURL(b);if(d.length>950000)throw{code:'too_large'};const x=await FS.collection('wh_photos').add({d,by:S.email,at:Date.now()});PH[x.id]=d;return{id:x.id}},
     delete:async id=>{await FS.collection('wh_photos').doc(id).delete()}};
-  $('#who').textContent=S.email;$('#logout').hidden=false;$('#role').textContent='讀取中…';gate('wait');
-  const wt=setTimeout(()=>{if(!S.staffLoaded)$('#waitMsg').textContent='等了 10 秒還連不到資料庫。最常見的原因是 Firebase 規則還沒加入倉庫管理的段落（或還沒按「發布」）。加好之後重新整理這一頁。'},10000);
+  $('#logout').hidden=false;$('#chPin').hidden=false;$('#role').textContent='讀取中…';gate('wait');
+  const wt=setTimeout(()=>{if(!S.staffLoaded)$('#waitMsg').textContent='等了 10 秒還連不到資料庫，請確認 Firebase 規則已更新並按「發布」，再重新整理這一頁。'},10000);
   db.doc('settings/staff').onSnapshot(d=>{S.staffLoaded=true;clearTimeout(wt);
-    if(!d.exists){S.staff=[];S.ownerEmail='';gate('setup');$('#role').textContent='尚未設定';return}
+    if(!d.exists){S.staff=[];S.ownerEmail='';gate('setup');$('#ownPin').closest('label').hidden=true;$('#ownPin2').closest('label').hidden=true;$('#role').textContent='尚未設定';return}
     const x=d.data()||{};S.staff=Array.isArray(x.list)?x.list:[];S.ownerEmail=String(x.owner||'').toLowerCase();S.owner=!!S.email&&S.ownerEmail===S.email;
     const inList=S.owner||(Array.isArray(x.emails)&&x.emails.includes(S.email));
-    if(!inList){gate('login','這個帳號（'+S.email+'）還沒在名單上，請 Maggie 在「權限設定」把你加進去。');$('#login').hidden=true;$('#role').textContent='沒有權限';return}
+    if(!inList){firebase.auth().signOut();return}
+    $('#who').textContent=myName();
     document.body.classList.remove('out');startSubs();render();
-  },e=>{S.staffLoaded=true;clearTimeout(wt);gate('wait');$('#waitMsg').textContent=e.code==='permission-denied'?'資料庫拒絕讀取（permission-denied）：請到 Firebase Console 的 Firestore「規則」貼上倉庫管理的段落，按「發布」後重新整理這一頁。':'讀取失敗：'+(e.code||e.message)});
+  },e=>{S.staffLoaded=true;clearTimeout(wt);gate('wait');$('#waitMsg').textContent=e.code==='permission-denied'?'資料庫拒絕讀取（permission-denied）：請到 Firebase Console 的 Firestore「規則」貼上最新的倉庫管理段落，按「發布」後重新整理這一頁。':'讀取失敗：'+(e.code||e.message)});
 }
 function startSubs(){
   if(dataOn)return;dataOn=true;
@@ -553,35 +570,50 @@ function startSubs(){
   sub('loans',a=>{S.loans=a});
 }
 async function doSetup(){
-  const b=$('#doSetup'),nm=$('#ownName').value.trim()||'擁有者';b.disabled=true;b.textContent='設定中…';
+  const b=$('#doSetup'),nm=$('#ownName').value.trim()||'擁有者',pin=$('#ownPin').value.trim(),gm=t=>$('#gmsg').textContent=t;
+  let u=firebase.auth().currentUser;
+  if(!u){if(!/^\d{6}$/.test(pin))return gm('密碼要剛好 6 位數字。');if(pin!==$('#ownPin2').value.trim())return gm('兩次輸入的密碼不一樣。')}
+  b.disabled=true;b.textContent='設定中…';gm('');
   try{
-    const list=[{name:nm,email:S.email,admin:true},...SEED_STAFF.filter(p=>em(p)!==S.email)];
-    await FS.collection('wh_settings').doc('staff').set({owner:S.email,list,emails:list.map(em),admins:list.filter(x=>x.admin).map(em)});
+    if(!u){setupBusy=true;u=(await firebase.auth().createUserWithEmailAndPassword(newId(),pin)).user}
+    const me=String(u.email).toLowerCase(),list=[{name:nm,email:me,admin:true}];
+    await FS.collection('wh_settings').doc('staff').set({owner:me,list,emails:[me],admins:[me]});
+    await FS.collection('wh_public').doc('names').set({list:[{name:nm,id:me}]});
     const bt=FS.batch();
     for(const it of SEED_ITEMS){const{id,...d}=it;bt.set(FS.collection('wh_items').doc(id),{...d,updatedAt:new Date().toISOString()})}
     bt.set(FS.collection('wh_warehouses').doc('huashan'),{name:'華山倉庫',date:'115年12月1日',managers:''});
-    await bt.commit();
-  }catch(x){b.disabled=false;b.textContent='再試一次';$('#gmsg').textContent='設定失敗：'+(x.code||x.message)+'。請確認 Firebase 規則已加入倉庫管理的段落。'}
+    await bt.commit();setupBusy=false;startData(u);
+  }catch(x){setupBusy=false;b.disabled=false;b.textContent='再試一次';gm('設定失敗：'+authMsg(x))}
+}
+let setupBusy=false,NAMES=[];
+async function showLogin(){
+  gate('wait');$('#waitMsg').textContent='正在讀取老師名單…';
+  try{const s=await FS.collection('wh_public').doc('names').get();
+    if(!s.exists){gate('setup');return}
+    NAMES=Array.isArray(s.data()?.list)?s.data().list:[];
+    const sel=$('#lgName');sel.innerHTML='<option value="">請選擇</option>'+NAMES.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
+    try{const last=localStorage.getItem('whLast');if(last&&NAMES.some(n=>n.id===last))sel.value=last}catch(x){}
+    gate('login');
+  }catch(x){gate('wait');$('#waitMsg').textContent=x.code==='permission-denied'?'資料庫拒絕讀取（permission-denied）：請到 Firebase Console 的 Firestore「規則」貼上最新的倉庫管理段落，按「發布」後重新整理這一頁。':'讀取失敗：'+(x.code||x.message)}
 }
 if(window.firebase&&window.FIREBASE_CONFIG){
   firebase.initializeApp(FIREBASE_CONFIG);window.FS=firebase.firestore();try{FS.settings({experimentalAutoDetectLongPolling:true})}catch(e){}const auth=firebase.auth();
-  if(/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|; wv\)/i.test(navigator.userAgent||''))$('#inapp').hidden=false;
   const gm=t=>$('#gmsg').textContent=t;
   $('#doSetup').onclick=doSetup;
-  const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
-  $('#gLogin').onclick=()=>{gm('');auth.signInWithPopup(prov).catch(e=>gm(e.code==='auth/popup-blocked'?'登入視窗被擋住了，請再按一次。iPhone 請到「設定 → Safari」關掉「阻擋彈出式視窗」。':e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'?'登入視窗被關掉了，請再按一次。':'登入失敗，請改用 Safari 或 Chrome 再試一次。（'+(e.code||e.message)+'）'))};
-  const PE={'auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/weak-password':'密碼至少要 6 個字','auth/email-already-in-use':'這個 Email 已經建立過帳號，請直接按「登入」。','auth/invalid-credential':'Email 或密碼不對','auth/wrong-password':'密碼不對','auth/user-not-found':'這個 Email 還沒建立帳號','auth/too-many-requests':'嘗試太多次了，請等幾分鐘再試','auth/operation-not-allowed':'Firebase 還沒開啟 Email 登入，請通知 Maggie'};
-  const pe=e=>gm(PE[e.code]||('登入失敗：'+(e.code||e.message)));const pv=()=>[$('#pwE').value.trim().toLowerCase(),$('#pwP').value];const cu={url:location.origin+location.pathname};
-  $('#pwIn').onclick=()=>{const[e,p]=pv();gm('');auth.signInWithEmailAndPassword(e,p).catch(pe)};
-  $('#pwUp').onclick=()=>{const[e,p]=pv();gm('');auth.createUserWithEmailAndPassword(e,p).then(c=>c.user.sendEmailVerification(cu)).catch(pe)};
-  $('#pwFg').onclick=()=>{const[e]=pv();if(!e)return gm('請先填 Email，再按「忘記密碼」');auth.sendPasswordResetEmail(e,cu).then(()=>gm('已寄出重設密碼的信，請到信箱查看。')).catch(pe)};
-  $('#vDone').onclick=async()=>{const u=auth.currentUser;if(!u)return;await u.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);startData(auth.currentUser)}else gm('還沒驗證成功，請先按信裡的連結。')};
-  $('#vRe').onclick=()=>{const u=auth.currentUser;if(u)u.sendEmailVerification(cu).then(()=>gm('已重寄，請到信箱查看。')).catch(pe)};
+  const login=()=>{const id=$('#lgName').value,pin=$('#lgPin').value.trim();gm('');
+    if(!id)return gm('請先選你的名字。');if(!/^\d{6}$/.test(pin))return gm('密碼是 6 位數字。');
+    $('#lgBtn').disabled=true;auth.signInWithEmailAndPassword(id,pin).then(()=>{try{localStorage.setItem('whLast',id)}catch(x){}}).catch(x=>gm(authMsg(x))).finally(()=>{$('#lgBtn').disabled=false})};
+  $('#lgBtn').onclick=login;$('#lgPin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+  $('#lgPin').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value.length===6&&$('#lgName').value)login()});
+  for(const k of['ownPin','ownPin2'])$('#'+k).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
   $('#logout').onclick=()=>auth.signOut().then(()=>location.reload());
+  $('#chPin').onclick=()=>pinModal('改我的密碼','新的 6 位數密碼',async pin=>{await auth.currentUser.updatePassword(pin);notice('密碼已更新，下次登入請用新密碼。')});
   auth.onAuthStateChanged(u=>{
-    if(u&&!u.emailVerified&&u.providerData.some(p=>p.providerId==='password')){gate('verify');$('#vMail').textContent=u.email;$('#logout').hidden=false;$('#role').textContent='等待驗證 Email';return}
+    if(setupBusy)return;
+    if(u&&!String(u.email||'').toLowerCase().endsWith(DOM)){auth.signOut();return}
     if(u)return startData(u);
-    gate('login');$('#role').textContent='尚未登入';
+    if(started){location.reload();return}
+    $('#role').textContent='尚未登入';showLogin();
   });
 }else{$('#role').textContent='無法載入';$('#gmsg').textContent='登入功能載入失敗，請重新整理頁面。'}
 }

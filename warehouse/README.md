@@ -21,7 +21,8 @@
 ```
     // ===== 傑立倉庫管理（wh_ 開頭）=====
     function whMe() {
-      return request.auth != null && request.auth.token.email_verified == true
+      return request.auth != null && request.auth.token.email is string
+        && request.auth.token.email.lower().matches('^[a-z0-9]+@jeli-wh[.]app$')
         ? request.auth.token.email.lower() : '';
     }
     function whS() { return get(/databases/$(database)/documents/wh_settings/staff).data; }
@@ -29,6 +30,10 @@
     function whStaff() { return whMe() != '' && (whS().owner == whMe() || whMe() in whS().emails); }
     function whAdmin() { return whMe() != '' && (whS().owner == whMe() || whMe() in whS().admins); }
 
+    match /wh_public/names {
+      allow read: if true;
+      allow write: if whOwner();
+    }
     match /wh_settings/staff {
       allow read: if whMe() != '';
       allow create: if whMe() != '' && request.resource.data.owner == whMe();
@@ -52,14 +57,18 @@
 
 ## 第一次設定
 
-1. 規則發布後，用你自己的 Google 帳號打開網站登入。
-2. 畫面會出現「第一次設定」，按「完成設定，成為擁有者」。
-3. 系統會建立華山倉庫的 27 項物品，名單上先只有你。
-4. 到「權限設定」分頁，在「一次貼上多位老師」貼上老師名單（每行：名字, Email），再把要當管理者的老師切換成「✓ 管理者」。
-
-老師的 Email 只存在 Firebase，不會放在這個公開的 GitHub 專案裡。
+1. Firebase Console → Authentication → Sign-in method，確認「電子郵件/密碼」是**啟用**的。
+2. 把上面的規則貼進 Firestore 規則，按「發布」。
+3. 打開網站，會出現「第一次設定」：填你的名字和 6 位數密碼，按「完成設定」。你就是擁有者，華山倉庫 27 項物品會自動建立。
+4. 到「權限設定」分頁新增老師：填名字和一組 6 位數密碼，再把密碼告訴那位老師。
 
 > 第一位完成設定的人會成為擁有者，所以規則發布後請馬上完成這一步。
+
+## 登入方式
+
+- 選自己的名字＋輸入 6 位數密碼。登入一次後，同一台手機或電腦會記住，不用每次輸入。
+- 登入後可以按「改密碼」換成自己的密碼；忘記密碼由擁有者在「權限設定」按「重設密碼」。
+- 帳號是網站自動產生的（`@jeli-wh.app` 結尾，只是代號，不會寄信），不需要 Gmail。
 
 ## 權限
 
