@@ -64,7 +64,7 @@ window.FIREBASE_CONFIG={apiKey:"AIzaSyCMLopKavGeDAZn3fQH12oCQarA8FgbP1k",authDom
     <div>
       <span class="brand">傑立文理補習班・倉庫管理</span>
       <h1 id="whTitle" class="logo">華山倉庫</h1>
-      <div class="meta"><span id="whDate">盤點日期：—</span><span id="whMgr">負責人：—</span><span class="role" id="role">連線中…</span><button id="editWh" class="link" hidden>編輯倉庫資訊</button><span id="who"></span><button id="chPin" class="link" hidden>改密碼</button><button id="logout" class="link" hidden>登出</button></div>
+      <div class="meta"><span id="whDate">盤點日期：—</span><span id="whMgr">負責人：—</span><span class="role" id="role">連線中…</span><button id="editWh" class="link" hidden>編輯倉庫資訊</button><span id="who"></span><button id="pvBtn" class="link" hidden>切換成老師畫面</button><button id="chPin" class="link" hidden>改密碼</button><button id="logout" class="link" hidden>登出</button></div>
     </div>
     <svg class="art" viewBox="0 0 300 230" aria-hidden="true">
       <circle cx="176" cy="112" r="84" fill="#fde8f3"/>
@@ -116,6 +116,7 @@ body.out main>*:not(#gate){display:none!important}body:not(.out) #gate{display:n
   </section>
   <div class="stats"><div class="stat"><b class="num" id="sItems">0</b><span>品項</span></div><div class="stat hot"><b class="num" id="sOut">0</b><span>借出中</span></div><div class="stat sk"><b class="num" id="sPend">0</b><span>待審申請</span></div></div>
   <nav class="tabs" id="tabs"><a href="#inventory">物品清單</a><a href="#apply">借用申請</a><a href="#requests">申請審核<span class="badge" id="tBadge" hidden></span></a><a href="#loans">借還紀錄</a><a href="#perm" id="permTab" hidden>權限設定</a></nav>
+  <style>#pvBar[hidden]{display:none!important}</style><div id="pvBar" hidden style="margin:16px 0 0;padding:12px 16px;border-radius:16px;background:var(--blue);color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><b>你正在預覽一般老師看到的畫面（只能查看清單、遞交借用申請）</b><button class="btn ghost sm" id="pvOff" type="button">回到管理者畫面</button></div>
   <p id="notice" class="note" hidden></p>
 
 <style>
@@ -233,9 +234,10 @@ try{const l=localStorage.getItem('layout');if(l==='list'||l==='grid')S.layout=l}
 let db=null,user=null,assets=null,modalSubmit=null,photoFor=null;
 const em=x=>String(x.email).trim().toLowerCase();
 S.staff=[];S.owner=false;S.plat=false;S.cw=null;S.email='';
-function calcAdmin(){S.admin=S.owner||(S.plat&&!!S.email&&S.staff.some(p=>p.admin&&String(p.email).toLowerCase()===S.email));S.canApply=S.admin||S.plat?true:S.cw}
+function calcAdmin(){if(S.preview){S.admin=false;S.canApply=true;return}S.admin=S.owner||(S.plat&&!!S.email&&S.staff.some(p=>p.admin&&String(p.email).toLowerCase()===S.email));S.canApply=S.admin||S.plat?true:S.cw}
 const myName=()=>S.staff.find(p=>em(p)===S.email)?.name||'';
 async function saveStaff(list){await db.doc('settings/staff').set({owner:S.ownerEmail,list,emails:list.map(em),admins:list.filter(x=>x.admin).map(em)});await FS.collection('wh_public').doc('names').set({list:list.map(x=>({name:x.name,id:em(x)}))})}
+function pinHtml(){const r=S.pinRes;if(!r)return'';return`<div class="steps" style="border-color:var(--mag)"><b>已新增 ${r.made.length} 位老師，請把密碼告訴他們（重新整理後就看不到了）</b>${r.skip.length?`<div class="sub">已經在名單裡、沒有重複新增：${esc(r.skip.join('、'))}</div>`:''}<table style="margin:10px 0;width:auto"><tbody>${r.made.map(t=>`<tr><td><b>${esc(t.n)}</b></td><td class="num" style="font-size:22px;letter-spacing:.15em;padding-left:24px">${t.pin}</td></tr>`).join('')}</tbody></table><button class="btn sm" type="button" data-act="cpPins">複製全部密碼</button> <span class="sub" id="cpPinsMsg"></span></div>`}
 function rPerm(){
   const L=S.staff;
   $('#v-perm').innerHTML=`<div class="steps"><b>怎麼新增老師</b><ol>
@@ -244,6 +246,8 @@ function rPerm(){
   <li>切換「管理者」：管理者可以新增、修改、上傳照片、審核和登記借還；一般老師只看得到「物品清單」和「借用申請」兩個分頁。</li></ol>
   <div class="bar" style="margin:12px 0 0"><button class="btn ghost sm" data-act="copyLink">複製網站連結</button><span class="sub" id="cpMsg"></span></div></div>
   <div class="perm"><table class="stack"><thead><tr><th>老師</th><th>權限</th><th></th></tr></thead><tbody>${L.map((p,i)=>`<tr><td><b>${esc(p.name)}</b>${em(p)===S.ownerEmail?' <span class="sub">（擁有者）</span>':''}</td><td>${em(p)===S.ownerEmail?'<span class="sw" aria-pressed="true" style="display:inline-block">✓ 擁有者</span>':`<button class="sw" data-act="toggleAdmin" data-i="${i}" aria-pressed="${!!p.admin}">${p.admin?'✓ 管理者':'一般（可申請）'}</button>`}</td><td class="r">${em(p)===S.ownerEmail?'':`<button class="link" data-act="resetPin" data-i="${i}">重設密碼</button>　<button class="link" data-act="rmStaff" data-i="${i}">移除</button>`}</td></tr>`).join('')}</tbody></table></div>
+  <form class="form" id="bulkForm" style="max-width:none"><label>一次新增多位老師（每行一個名字；想自己指定密碼就寫「名字 123456」，沒寫的會自動產生）<textarea name="t" rows="6" placeholder="意晴&#10;育惠&#10;Jackie 246810"></textarea></label><div><button class="btn">全部新增</button></div></form>
+  <div id="pinOut">${pinHtml()}</div>
   <form class="form" id="staffForm" style="max-width:none"><div class="two"><label>老師名字<input name="n" required maxlength="30"></label><label>6 位數密碼<input name="p" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="例如 135790"></label></div><div><button class="btn">新增老師</button></div></form>
   <p class="sub">你是擁有者，永遠都有管理權限，也只有你能改這份名單。</p>`;
 }
@@ -271,8 +275,8 @@ function render(){
   const mg=S.staff.filter(p=>p.admin).map(p=>p.name);
   $('#whMgr').textContent='負責人：'+(S.whs[wh]?.managers||mg.join('、')||'尚未設定');
   $('#role').textContent=!db?'離線':S.admin?'負責人・可編輯':S.canApply===false?'僅供檢視':'可申請借用';
-  $('#permTab').hidden=!S.owner;for(const k of['requests','loans'])$(`#tabs a[href="#${k}"]`).hidden=!S.admin;$('#chPin').hidden=!S.owner||!db;
-  const V=(S.view==='perm'&&!S.owner)||(['requests','loans'].includes(S.view)&&!S.admin)?'inventory':S.view;
+  const own=S.owner&&!S.preview;$('#permTab').hidden=!own;for(const k of['requests','loans'])$(`#tabs a[href="#${k}"]`).hidden=!S.admin;$('#chPin').hidden=!own||!db;$('#pvBtn').hidden=!S.owner||!!S.preview||!db;$('#pvBar').hidden=!S.preview;
+  const V=(S.view==='perm'&&!own)||(['requests','loans'].includes(S.view)&&!S.admin)?'inventory':S.view;
   $('#editWh').hidden=!S.admin;
   $('#whs').innerHTML=WHS.map(w=>`<button data-wh="${w.id}" aria-pressed="${w.id===wh}">${esc(whName(w.id))}</button>`).join('');
   $('#sItems').textContent=its.length;$('#sOut').textContent=ol.length;$('#sPend').textContent=pend.length;
@@ -445,6 +449,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.act==='detail'){const i=S.items.find(x=>x.id===b.dataset.id);return i&&detail(i)}
   if(b.dataset.act==='borrow'){const i=S.items.find(x=>x.id===b.dataset.id);if(!i)return;closeModal();if(i.wh!==S.wh){S.wh=i.wh;S.pre.clear()}S.pre.add(i.id);location.hash='#apply';return render()}
   if(b.dataset.act==='layout'){S.layout=b.dataset.v;try{localStorage.setItem('layout',S.layout)}catch(x){}return rInv()}
+  if(b.dataset.act==='cpPins'){const t=(S.pinRes?.made||[]).map(x=>x.n+'：'+x.pin).join('\n');try{await navigator.clipboard.writeText(t);$('#cpPinsMsg').textContent='已複製 ✓'}catch(x){$('#cpPinsMsg').textContent=t}return}
   if(b.dataset.act==='copyLink'){const t=location.origin+location.pathname;try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent='已複製 ✓'}catch(x){$('#cpMsg').textContent=t}return}
   if(b.dataset.act==='copyEmails'){const t=S.staff.map(p=>p.email).join(', ');try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent='已複製 ✓'}catch(x){$('#cpMsg').textContent=t}return}
   if(b.dataset.act==='resetPin'){if(!S.owner)return;const i=+b.dataset.i,p=S.staff[i];if(!p)return;pinModal('重設「'+p.name+'」的密碼','新的 6 位數密碼',async pin=>{const id=await makeAccount(pin);const L=S.staff.map(x=>({...x}));L[i]={...L[i],email:id,old:[...(L[i].old||[]),L[i].email]};await saveStaff(L);notice('已重設「'+p.name+'」的密碼，請把新密碼告訴他。')});return}
@@ -499,6 +504,16 @@ document.addEventListener('paste',e=>{if($('#modal').hidden||!S.cur||!S.admin||!
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('drop')){e.preventDefault();e.target.click()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
 document.addEventListener('submit',async e=>{
+  if(e.target.id==='bulkForm'){e.preventDefault();if(!S.owner||!db)return;const btn=e.target.querySelector('button');
+    const lines=String(new FormData(e.target).get('t')).split(/\n+/).map(x=>x.trim()).filter(Boolean),have=new Set(S.staff.map(p=>p.name)),todo=[],skip=[];
+    for(const l of lines){const m=/^(.+?)(?:[\s,，、]+(\d{6}))?$/.exec(l);const n=m[1].trim();if(have.has(n)){skip.push(n);continue}have.add(n);todo.push({n,pin:m[2]||String(Math.floor(100000+Math.random()*900000))})}
+    if(!todo.length)return notice(skip.length?'這些名字已經在名單裡：'+skip.join('、'):'請先輸入老師名字。');
+    btn.disabled=true;const made=[];let L=[...S.staff];
+    try{for(const t of todo){btn.textContent='新增中… '+(made.length+1)+'/'+todo.length;const id=await makeAccount(t.pin);L=[...L,{name:t.n,email:id,admin:false}];made.push(t)}}catch(x){notice(authMsg(x))}
+    if(made.length){try{await saveStaff(L)}catch(x){fail(x)}}
+    btn.disabled=false;btn.textContent='全部新增';e.target.reset();
+    S.pinRes=made.length?{made,skip}:null;rPerm();
+    return}
   if(e.target.id==='staffForm'){e.preventDefault();if(!S.owner||!db)return;const f=new FormData(e.target),n=String(f.get('n')).trim(),pin=String(f.get('p')).trim();
     if(!/^\d{6}$/.test(pin))return notice('密碼要剛好 6 位數字。');
     if(S.staff.some(p=>p.name===n))return notice('名單裡已經有「'+n+'」了，請換個名字（例如加姓氏）。');
@@ -607,6 +622,8 @@ if(window.firebase&&window.FIREBASE_CONFIG){
   $('#lgBtn').onclick=login;$('#lgPin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
   $('#lgPin').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value.length===6&&$('#lgName').value)login()});
   for(const k of['ownPin','ownPin2'])$('#'+k).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
+  $('#pvBtn').onclick=()=>{S.preview=true;S.edit=false;location.hash='#inventory';render();scrollTo({top:0})};
+  $('#pvOff').onclick=()=>{S.preview=false;render()};
   $('#logout').onclick=()=>auth.signOut().then(()=>location.reload());
   $('#chPin').onclick=()=>pinModal('改我的密碼','新的 6 位數密碼',async pin=>{await auth.currentUser.updatePassword(pin);notice('密碼已更新，下次登入請用新密碼。')});
   auth.onAuthStateChanged(u=>{
