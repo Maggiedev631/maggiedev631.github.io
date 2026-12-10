@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>傑立倉庫管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 活潑、有冒險感，但版面乾淨有質感（傑立文理補習班的品牌）
+   IDEA: 環遊世界的旅程：倉庫是出發站，借用是一趟旅行
+   PICTURE: 白底頁首右側的原創插畫：地球、虛線航線、紙飛機與包裹
+   COLOUR and TYPE: 桃紅主色、天空藍與郵輪紅點綴；Noto Sans TC 900 深梅色標題
+   LAYOUT: 頁首（品牌、倉庫名、人物、倉庫分頁）→ 統計 → 功能分頁 → 搜尋 → 分類 → 物品 */
+:root{color-scheme:light;--bg:#ffffff;--ink:#3b3735;--mute:#7a7069;--kraft:#d63f97;--bink:#ffffff;--mag:#d63f97;--mag2:#b8287f;--pane:#fde8f3;--line:#f2d9e7;--hot:#e8473a;--blue:#2f8fd8;--card:#ffffff;--soft:#fff7fb;--grey:#6b6560}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+window.FIREBASE_CONFIG={apiKey:"AIzaSyCMLopKavGeDAZn3fQH12oCQarA8FgbP1k",authDomain:"gradeb-a367f.firebaseapp.com",projectId:"gradeb-a367f",storageBucket:"gradeb-a367f.firebasestorage.app",messagingSenderId:"397670471065",appId:"1:397670471065:web:d858f94c57b707f127af08"};
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head><body class="out">
+
+<style>
+.top{background:linear-gradient(180deg,#fff 0%,#fff3f9 100%);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:28px}
+.top .wrap{padding-bottom:22px}
+.brand{display:inline-block;color:var(--mag2);background:var(--pane);font-weight:700;font-size:13px;letter-spacing:.06em;padding:3px 12px;border-radius:99px}
+.logo{margin:10px 0 0;font-size:clamp(34px,6vw,56px);line-height:1.05;font-weight:900;color:#3a2834;text-wrap:balance}
+.logo::after{content:"";display:block;width:64px;height:6px;margin-top:12px;border-radius:6px;background:linear-gradient(90deg,var(--mag) 0 60%,var(--blue) 60% 80%,#f6b73c 80%)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:14px 0 4px;font-size:15px;color:var(--mute)}
+.role{display:inline-block;padding:2px 12px;background:#fff;border:1.5px solid var(--line);color:var(--mag2);border-radius:99px;font-size:13px;font-weight:700}
+.art{flex:none;width:clamp(130px,26vw,280px);height:auto}
+.art .pl{animation:fly 6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes fly{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(4px,-6px) rotate(-4deg)}}
+.whs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.whs button{min-height:42px;padding:6px 18px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:700}
+.whs button:hover{border-color:var(--mag)}
+.whs button[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:#fff;box-shadow:0 4px 12px rgb(214 63 151/.25)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0 6px}
+.stat{background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 4px 16px rgb(214 63 151/.07);border:1.5px solid var(--line)}
+.stat b{display:block;font-size:clamp(30px,5vw,44px);line-height:1;color:var(--mag)}
+.stat span{font-size:13px;color:var(--mute);font-weight:500}
+.stat.hot b{color:var(--hot)}.stat.sk b{color:var(--blue)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);overflow-x:auto;margin-top:10px}
+.tabs a{flex:none;padding:12px 16px;color:var(--mute);text-decoration:none;font-weight:700;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs a:hover{color:var(--mag2)}
+.tabs a[aria-current=page]{color:var(--mag2);border-color:var(--mag)}
+.tabs .badge{background:var(--hot);color:#fff;border-radius:99px;padding:0 7px;font-size:12px;margin-left:4px}
+.sbar{position:sticky;top:0;z-index:5;background:var(--soft);padding:16px 0 6px;display:flex;gap:8px;align-items:center}
+.sbar input{flex:1;padding:13px 18px 13px 46px;border:2px solid var(--line);border-radius:99px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23d63f97' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") 17px 50% no-repeat;font-size:17px;box-shadow:0 4px 14px rgb(214 63 151/.08)}
+.sbar input:focus{outline:none;border-color:var(--mag)}
+.sbar button{flex:none;min-height:44px;border:0;background:transparent;color:var(--mag2);font-weight:700}
+@media(max-width:600px){.hd{padding-top:20px}.top .wrap{padding-bottom:16px}.whs{flex-wrap:nowrap;overflow-x:auto}.whs button{flex:none}.art{width:110px}.stat{padding:10px 12px}}
+</style>
+<header class="top"><div class="wrap">
+  <div class="hd">
+    <div>
+      <span class="brand">傑立文理補習班・倉庫管理</span>
+      <h1 id="whTitle" class="logo">華山倉庫</h1>
+      <div class="meta"><span id="whDate">盤點日期：—</span><span id="whMgr">負責人：—</span><span class="role" id="role">連線中…</span><button id="editWh" class="link" hidden>編輯倉庫資訊</button><span id="who"></span><button id="logout" class="link" hidden>登出</button></div>
+    </div>
+    <svg class="art" viewBox="0 0 300 230" aria-hidden="true">
+      <circle cx="176" cy="112" r="84" fill="#fde8f3"/>
+      <g fill="none" stroke="#f5c6df" stroke-width="2"><ellipse cx="176" cy="112" rx="36" ry="84"/><path d="M92 112h168M104 70h144M104 154h144"/></g>
+      <path d="M136 60c14-10 34-8 40 4 4 9-6 14-2 22 5 9 20 4 22 15 2 10-12 16-24 12-10-3-12-14-24-14-11 0-20-7-20-18 0-9 3-15 8-21zM206 132c10-4 22 2 24 12 2 11-8 22-20 22-9 0-14-7-14-15 0-9 3-16 10-19z" fill="#f7b3d6"/>
+      <path d="M40 196C70 120 130 210 190 150S262 54 272 40" fill="none" stroke="#d63f97" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+      <g class="pl"><path d="M262 30l34 6-26 22-4-12z" fill="#fff" stroke="#d63f97" stroke-width="2.5" stroke-linejoin="round"/><path d="M266 46l30-10" stroke="#d63f97" stroke-width="2.5"/></g>
+      <g transform="translate(14 150)"><rect x="0" y="22" width="62" height="50" rx="6" fill="#f6b73c"/><rect x="26" y="22" width="10" height="50" fill="#fff" opacity=".55"/><rect x="10" y="0" width="46" height="26" rx="5" fill="#ffd27a"/><rect x="28" y="0" width="9" height="26" fill="#fff" opacity=".55"/><path d="M62 40c10 0 14 6 18 12" fill="none" stroke="#2f8fd8" stroke-width="2.5"/><rect x="74" y="48" width="18" height="12" rx="3" fill="#2f8fd8" transform="rotate(24 83 54)"/></g>
+      <g fill="#2f8fd8"><path d="M58 52l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><circle cx="270" cy="150" r="4"/><circle cx="96" cy="26" r="3" fill="#f6b73c"/></g>
+    </svg>
+  </div>
+  <nav class="whs" id="whs" aria-label="選擇倉庫"></nav>
+</div></header>
+
+<style>
+body.out main>*:not(#gate){display:none!important}body:not(.out) #gate{display:none}
+#gate{max-width:470px;margin:40px auto;background:#fff;border:1.5px solid var(--line);border-radius:24px;padding:28px 24px;text-align:center;box-shadow:0 8px 28px rgb(214 63 151/.1)}
+#gate h2{margin:0 0 6px;font-size:24px}#gate p{color:var(--mute);margin:6px 0 18px}
+#gate .gbtn{width:100%}
+#gate details{text-align:left;margin-top:18px;border-top:1px dashed var(--line);padding-top:12px}
+#gate summary{cursor:pointer;font-weight:700;color:var(--mag2)}
+#gate .pw{display:grid;gap:8px;margin-top:10px}#gate input{padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;width:100%}
+#gate .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#gmsg{color:var(--hot);font-size:14px;min-height:1em;margin-top:10px}
+#inapp{background:var(--pane);border-radius:14px;padding:10px 12px;font-size:14px;text-align:left;margin-bottom:14px}
+#setup{text-align:left}#setup ul{margin:6px 0 14px;padding-left:20px;color:var(--mute);font-size:14px}
+</style>
+<main class="wrap">
+  <section id="gate">
+    <div id="inapp" hidden><b>請改用 Safari 或 Chrome 打開</b><br>LINE、Facebook 裡面的瀏覽器不能用 Google 登入。請按右上角「⋯」選「用瀏覽器開啟」。</div>
+    <div id="login">
+      <h2>老師登入</h2>
+      <p>用你的 Google 帳號登入，就能查看倉庫物品、遞交借用申請。</p>
+      <button class="btn gbtn" id="gLogin" type="button">用 Google 登入</button>
+      <details id="pwBox"><summary>Google 登入不了？改用 Email＋密碼</summary>
+        <div class="pw"><input id="pwE" type="email" placeholder="Email（要跟名單上的一樣）" autocomplete="username"><input id="pwP" type="password" placeholder="密碼（至少 6 個字）" autocomplete="current-password">
+        <div class="row"><button class="btn sm" id="pwIn" type="button">登入</button><button class="btn ghost sm" id="pwUp" type="button">第一次使用：建立帳號</button><button class="link" id="pwFg" type="button">忘記密碼</button></div></div>
+      </details>
+    </div>
+    <div id="verify" hidden><h2>驗證 Email</h2><p>已寄驗證信到 <b id="vMail"></b>，請到信箱按連結，再回來按下面的按鈕。</p><div class="row" style="justify-content:center"><button class="btn sm" id="vDone" type="button">我已經驗證了</button><button class="btn ghost sm" id="vRe" type="button">重寄驗證信</button></div></div>
+    <div id="setup" hidden><h2>第一次設定</h2><p style="margin-bottom:8px">倉庫系統還沒有擁有者。按下面的按鈕，你就會成為擁有者，系統會自動建立：</p>
+      <ul><li>華山倉庫 27 項物品（分類、編號、小標籤）</li><li>老師名單（先只有你；之後到「權限設定」一次貼上全部老師）</li></ul>
+      <label style="display:grid;gap:4px;font-weight:700;margin-bottom:12px">你的名字<input id="ownName" value="Maggie" maxlength="30"></label>
+      <button class="btn gbtn" id="doSetup" type="button">完成設定，成為擁有者</button></div>
+    <div id="gmsg"></div>
+  </section>
+  <div class="stats"><div class="stat"><b class="num" id="sItems">0</b><span>品項</span></div><div class="stat hot"><b class="num" id="sOut">0</b><span>借出中</span></div><div class="stat sk"><b class="num" id="sPend">0</b><span>待審申請</span></div></div>
+  <nav class="tabs" id="tabs"><a href="#inventory">物品清單</a><a href="#apply">借用申請</a><a href="#requests">申請審核<span class="badge" id="tBadge" hidden></span></a><a href="#loans">借還紀錄</a><a href="#perm" id="permTab" hidden>權限設定</a></nav>
+  <p id="notice" class="note" hidden></p>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.bar input[type=search]{flex:1 1 240px;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+.btn{min-height:44px;padding:9px 20px;border-radius:99px;border:2px solid var(--mag);background:var(--mag);color:#fff;font-weight:700;box-shadow:0 3px 0 var(--mag2)}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--mag2)}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:#fff;color:var(--mag2);border-color:var(--line);box-shadow:0 3px 0 var(--line)}.btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font-size:14px;min-height:28px}
+.cat{margin:30px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2.5px dashed var(--line);padding-bottom:8px}
+.cat h2{margin:0;font-size:22px;font-weight:900;display:flex;align-items:center;gap:10px}.cat .lt{flex:none;width:36px;height:36px;border-radius:50%;background:var(--mag);color:#fff;display:grid;place-items:center;font-size:19px;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--mag)}.cat small{color:var(--mute);font-size:14px;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:6px 8px}
+td{padding:11px 8px;border-top:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:6px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--pane)}
+.tag.out{background:var(--hot);color:#fff}.tag.ok{background:var(--blue);color:#fff}.tag.no{background:var(--line)}
+.empty{padding:40px 20px;text-align:center;color:var(--mute);background:#fff;border:2px dashed var(--line);border-radius:20px;margin:18px 0}
+.note{background:#fff;border:1.5px solid var(--line);border-left:5px solid var(--mag);padding:10px 14px;border-radius:6px;font-size:15px}
+.sub{color:var(--mute);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+.chips button{min-height:38px;padding:3px 15px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:500}.chips button:hover{border-color:var(--mag)}
+.chips button[aria-pressed=true]{background:var(--kraft);border-color:var(--kraft);color:var(--bink);font-weight:700}
+.chips .k{color:var(--mute);font-size:13px;align-self:center;margin-right:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.it{background:var(--card);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 4px 14px rgb(214 63 151/.07);transition:transform .15s,box-shadow .15s;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;text-align:left;padding:0}
+.it:hover{border-color:var(--mag);transform:translateY(-3px);box-shadow:0 10px 22px rgb(214 63 151/.15)}
+.ph{aspect-ratio:4/3;background:var(--pane);display:grid;place-items:center;position:relative;color:var(--mute);font-size:13px}
+.ph img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.ph .tag{position:absolute;top:8px;left:8px}
+.bd{padding:10px 12px 12px;display:grid;gap:3px}
+.bd h3{margin:0;font-size:17px;line-height:1.3}
+.code{font-size:14px;color:var(--mute)}
+.qty{font-weight:700}
+.tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.tgs span{font-size:12px;padding:0 7px;border-radius:5px;background:var(--pane);color:var(--mute)}
+.ed input{width:100%;padding:7px 9px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px}
+.ed label{font-size:12px;color:var(--mute);display:grid;gap:2px}
+.ed .saved{color:var(--blue);font-size:12px}
+.vt{display:inline-flex;border:1.5px solid var(--line);border-radius:99px;overflow:hidden;background:#fff}
+.vt button{min-height:40px;padding:4px 14px;border:0;background:transparent;font-weight:700;color:var(--mute)}
+.vt button[aria-pressed=true]{background:var(--kraft);color:var(--bink)}
+.lst{background:#fff;border:1.5px solid var(--line);border-radius:20px;box-shadow:0 4px 14px rgb(214 63 151/.07);overflow:hidden}
+.lst td,.lst th{padding:10px 12px}.lst tbody tr{cursor:pointer}.lst tbody tr:hover td{background:var(--soft)}
+.lst .th{width:56px;height:56px;border-radius:8px;background:var(--pane);overflow:hidden;display:grid;place-items:center;font-size:11px;color:var(--mute)}
+.lst .th img{width:100%;height:100%;object-fit:cover}
+.lst input{width:100%;min-width:70px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;font-size:15px}
+@media(max-width:600px){.lst .stack tr{grid-template-columns:60px minmax(0,1fr);column-gap:12px;padding:10px 12px}.lst .stack td{padding:1px 0!important;grid-column:2}.lst .stack td::before{display:none}.lst .stack td:first-child{grid-column:1;grid-row:1/span 7}.lst .stack td:empty{display:none}}
+.bar .sub{white-space:nowrap;flex:1 0 auto!important}
+.drop{position:relative;border:2.5px dashed var(--line);border-radius:16px;background:var(--soft);min-height:170px;display:grid;place-items:center;cursor:pointer;overflow:hidden;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--mag);background:var(--pane)}
+.drop .dz{display:grid;gap:4px;text-align:center;padding:20px;color:var(--mute);font-size:14px}.drop .dz b{color:var(--mag2);font-size:17px}
+.drop.has{min-height:0;border-style:solid}.drop.has .big{display:block}.drop.has .dz{position:absolute;inset:0;place-content:center;background:rgb(255 255 255/.86);opacity:0;transition:opacity .15s}
+.drop.has:hover .dz,.drop.has.over .dz{opacity:1}
+.busy{position:relative}.busy::after{content:"上傳中…";position:absolute;inset:0;display:grid;place-items:center;background:rgb(255 255 255/.85);color:var(--mag2);font-weight:900;border-radius:inherit;z-index:2}
+.it.over,tr.over td{outline:3px dashed var(--mag);outline-offset:-3px;background:var(--pane)}
+.big{width:100%;max-height:50vh;object-fit:contain;border-radius:12px;background:var(--pane)}
+</style>
+<section id="v-inventory"><div class="sbar"><input type="search" id="q" placeholder="搜尋物品、標籤或編號（全部倉庫）" aria-label="搜尋物品"><button id="qx" hidden>清除</button></div><div id="invBody"></div></section>
+
+<style>
+.form{max-width:640px;display:grid;gap:14px;margin:18px 0 30px}
+.form label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.form input,.form select,.form textarea{padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:400}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.picks{max-height:280px;overflow:auto;border:1.5px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--card)}
+.picks label{display:flex;gap:10px;align-items:center;font-weight:400;padding:8px 0;border-bottom:1px solid var(--line)}
+.picks input{width:20px;height:20px}
+.cards{display:grid;gap:12px;margin:18px 0}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 4px 14px rgb(214 63 151/.06);padding:14px 16px}
+.card h3{margin:0 0 4px;font-size:18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.card .acts input{flex:1 1 180px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-height:38px;padding:4px 14px;border-radius:99px;border:1.5px solid var(--line);background:transparent;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--mag);color:#fff;border-color:var(--mag)}.seg button{background:#fff}
+tr.late td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
+</style>
+<section id="v-apply" hidden></section>
+<section id="v-requests" hidden></section>
+<section id="v-loans" hidden></section>
+<style>
+.perm{background:#fff;border:1.5px solid var(--line);border-radius:20px;overflow:hidden;margin:16px 0}
+.perm td{vertical-align:middle}
+.sw{min-height:38px;padding:4px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-weight:700;color:var(--mute);white-space:nowrap}
+.sw[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:#fff}
+.steps{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px 20px;margin:16px 0}
+.steps ol{margin:6px 0 0;padding-left:22px}.steps li{margin:4px 0}
+</style>
+<section id="v-perm" hidden></section>
+<p class="sub" style="margin:40px 0 30px">管理者可以新增、修改、上傳照片、審核和登記借還；其他老師可以查看清單並遞交借用申請。</p>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:9}
+.modal[hidden]{display:none}
+.box{background:var(--bg);border-radius:16px;padding:20px;width:min(520px,100%);max-height:90vh;overflow:auto}
+.box h2{margin:0 0 8px;font-size:22px}
+.box .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<input type="file" id="pf" accept="image/*" hidden>
+<div class="modal" id="modal" hidden><form class="box form" id="mform" style="margin:0"></form></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').querySelector('thead tr')?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const WHS=[{id:'huashan',name:'華山倉庫'},{id:'dbldg',name:'D棟倉庫'},{id:'dorm',name:'宿舍'}];
+const VIEWS=['inventory','apply','requests','loans','perm'];
+let saved='huashan';try{saved=localStorage.getItem('wh')||saved}catch(e){}
+const S={wh:WHS.some(w=>w.id===saved)?saved:'huashan',view:'inventory',q:'',items:[],whs:{},reqs:[],decs:{},loans:[],uid:null,admin:false,canApply:null,rf:'pending',lf:'open',names:{},ready:false,tag:'',cat:'',edit:false,pre:new Set(),hold:false,layout:'grid'};
+try{const l=localStorage.getItem('layout');if(l==='list'||l==='grid')S.layout=l}catch(e){}
+let db=null,user=null,assets=null,modalSubmit=null,photoFor=null;
+S.staff=[];S.owner=false;S.plat=false;S.cw=null;S.email='';
+function calcAdmin(){S.admin=S.owner||(S.plat&&!!S.email&&S.staff.some(p=>p.admin&&String(p.email).toLowerCase()===S.email));S.canApply=S.admin||S.plat?true:S.cw}
+const myName=()=>S.staff.find(p=>String(p.email).toLowerCase()===S.email)?.name||'';
+const em=x=>String(x.email).trim().toLowerCase();
+async function saveStaff(list){await db.doc('settings/staff').set({owner:S.ownerEmail,list,emails:list.map(em),admins:list.filter(x=>x.admin).map(em)})}
+function rPerm(){
+  const L=S.staff;
+  $('#v-perm').innerHTML=`<div class="steps"><b>怎麼開權限（兩步驟）</b><ol>
+  <li>名單上的老師用自己的 Google 帳號登入就能使用；不在名單上的人登入了也看不到資料。</li>
+  <li>在下面切換「管理者」：只有管理者可以新增、修改、上傳照片、審核和登記借還；其他老師可以查看清單和申請借用。</li></ol>
+  <div class="bar" style="margin:12px 0 0"><button class="btn ghost sm" data-act="copyLink">複製網站連結</button><span class="sub" id="cpMsg"></span></div></div>
+  <div class="perm"><table class="stack"><thead><tr><th>老師</th><th>Email</th><th>權限</th><th></th></tr></thead><tbody>${L.map((p,i)=>`<tr><td><b>${esc(p.name)}</b></td><td class="sub">${esc(p.email)}</td><td><button class="sw" data-act="toggleAdmin" data-i="${i}" aria-pressed="${!!p.admin}">${p.admin?'✓ 管理者':'一般（可申請）'}</button></td><td class="r"><button class="link" data-act="rmStaff" data-i="${i}">移除</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">還沒有名單</td></tr>'}</tbody></table></div>
+  <form class="form" id="bulkForm" style="max-width:none"><label>一次貼上多位老師（每行一位：名字, Email）<textarea name="t" rows="5" placeholder="意晴, teacher1@gmail.com&#10;育惠, teacher2@gmail.com"></textarea></label><div><button class="btn">全部加入</button></div></form>
+  <form class="form" id="staffForm" style="max-width:none"><div class="two"><label>老師名字<input name="n" required maxlength="30"></label><label>Google 帳號 Email<input name="e" type="email" required maxlength="120"></label></div><div><button class="btn">新增老師</button></div></form>
+  <p class="sub">你是擁有者，永遠都有管理權限，也只有你能改這份名單。</p>`;
+}
+const tagsOf=i=>Array.isArray(i.tags)?i.tags:[];
+const PH={},PQ=new Set();
+const img=id=>{if(!id||!/^[A-Za-z0-9_-]+$/.test(id))return'';if(PH[id])return PH[id];
+  if(!PQ.has(id)&&window.FS){PQ.add(id);FS.collection('wh_photos').doc(id).get().then(s=>{const d=s.data()?.d;if(typeof d==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)){PH[id]=d;clearTimeout(img.t);img.t=setTimeout(render,80)}}).catch(()=>{})}
+  return''};
+const splitTags=s=>[...new Set(String(s||'').split(/[,，、;；\s]+/).map(t=>t.replace(/^#/,'').trim()).filter(Boolean))];
+const byCode=(a,b)=>(a.catOrder??99)-(b.catOrder??99)||String(a.no).localeCompare(String(b.no),'zh',{numeric:true});
+
+const whName=id=>(S.whs[id]?.name)||WHS.find(w=>w.id===id)?.name||id;
+const openLoans=()=>S.loans.filter(l=>!l.ret);
+const reqStatus=r=>S.decs[r.id]?.status||(r.cancelled?'cancelled':'pending');
+const ST={pending:['待審核',''],approved:['已核准','ok'],rejected:['已退回','out'],cancelled:['已取消','no']};
+const who=id=>id?(S.staff.find(p=>String(p.email).toLowerCase()===String(id).toLowerCase())?.name||String(id).split('@')[0]):'—';
+function notice(t){const n=$('#notice');n.textContent=t||'';n.hidden=!t}
+async function resolveNames(ids){return;if(!user)return;ids=[...new Set(ids.filter(i=>i&&!S.names[i]))];if(!ids.length)return;try{const ps=await user.profiles(ids);for(const i of ids)S.names[i]=ps?.[i]?.name||'某位同事';render()}catch(e){}}
+
+function render(){
+  calcAdmin();
+  const wh=S.wh,its=S.items.filter(i=>i.wh===wh),ol=openLoans().filter(l=>l.wh===wh),pend=S.reqs.filter(r=>r.wh===wh&&reqStatus(r)==='pending');
+  $('#whTitle').textContent=whName(wh);
+  $('#whDate').textContent='盤點日期：'+(S.whs[wh]?.date||'—');
+  const mg=S.staff.filter(p=>p.admin).map(p=>p.name);
+  $('#whMgr').textContent='負責人：'+(S.whs[wh]?.managers||mg.join('、')||'尚未設定');
+  $('#role').textContent=!db?'離線':S.admin?'負責人・可編輯':S.canApply===false?'僅供檢視':'可申請借用';
+  $('#permTab').hidden=!S.owner;const V=S.view==='perm'&&!S.owner?'inventory':S.view;
+  $('#editWh').hidden=!S.admin;
+  $('#whs').innerHTML=WHS.map(w=>`<button data-wh="${w.id}" aria-pressed="${w.id===wh}">${esc(whName(w.id))}</button>`).join('');
+  $('#sItems').textContent=its.length;$('#sOut').textContent=ol.length;$('#sPend').textContent=pend.length;
+  const allPend=S.reqs.filter(r=>reqStatus(r)==='pending').length;$('#tBadge').hidden=!allPend;$('#tBadge').textContent=allPend;
+  for(const a of document.querySelectorAll('#tabs a')){if(a.getAttribute('href')==='#'+V)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  for(const v of VIEWS)$('#v-'+v).hidden=v!==V;
+  ({inventory:rInv,apply:rApply,requests:rReq,loans:rLoans,perm:rPerm})[V]();
+}
+
+function rInv(){
+  if(document.activeElement?.dataset?.f){S.hold=true;return}
+  const q=S.q.trim().toLowerCase(),all=!!q;
+  const base=S.items.filter(i=>all||i.wh===S.wh).sort(byCode);
+  const cats=[...new Set(base.map(i=>i.cat))],tags=[...new Set(base.filter(i=>!S.cat||i.cat===S.cat).flatMap(tagsOf))];
+  if(S.cat&&!cats.includes(S.cat))S.cat='';if(S.tag&&!tags.includes(S.tag))S.tag='';
+  const its=base.filter(i=>(!S.cat||i.cat===S.cat)&&(!S.tag||tagsOf(i).includes(S.tag))&&(!q||[i.name,i.cat,i.no,i.note,i.qty,whName(i.wh),...tagsOf(i)].join(' ').toLowerCase().includes(q)));
+  const out={};for(const l of openLoans())(out[l.itemId]=out[l.itemId]||[]).push(l);
+  let h=`<div class="chips"><span class="k">分類</span><button data-cat="" aria-pressed="${!S.cat}">全部</button>${cats.map(c=>`<button data-cat="${esc(c)}" aria-pressed="${S.cat===c}">${esc(c)}</button>`).join('')}</div>`+
+    (tags.length?`<div class="chips"><span class="k">小標籤</span>${tags.map(t=>`<button data-tag="${esc(t)}" aria-pressed="${S.tag===t}">#${esc(t)}</button>`).join('')}</div>`:'')+
+    `<div class="bar"><span class="sub" style="flex:1">${all?`在全部倉庫搜尋「${esc(S.q)}」：`:''}${its.length} 項</span><span class="vt" role="group" aria-label="顯示方式"><button data-act="layout" data-v="grid" aria-pressed="${S.layout==='grid'}">網格</button><button data-act="layout" data-v="list" aria-pressed="${S.layout==='list'}">列表</button></span>${S.admin?`<button class="btn ghost" data-act="editMode" aria-pressed="${S.edit}">${S.edit?'完成編輯':'快速編輯'}</button><button class="btn" data-act="addItem">新增品項</button>`:''}</div>`;
+  if(!S.ready)h+='<div class="empty">正在讀取清單…</div>';
+  else if(!its.length)h+=`<div class="empty">${q||S.tag||S.cat?'找不到符合的品項':esc(whName(S.wh))+' 的清單尚未建立'+(S.admin?'，按「新增品項」開始登錄。':'。')}</div>`;
+  const shown=[...new Set(its.map(i=>i.cat))];
+  for(const c of shown){
+    const rows=its.filter(i=>i.cat===c);
+    const m=rows.map(i=>/^(\d+)\s*(\S*)$/.exec(String(i.qty).trim()));const unit=m[0]?.[2];
+    const tot=m.every(x=>x&&x[2]===unit)?m.reduce((s,x)=>s+ +x[1],0)+(unit?' '+unit:''):'';
+    const mm=/^([A-Z])\s+(.+)$/.exec(c);h+=`<div class="cat"><h2>${mm?`<span class="lt">${esc(mm[1])}</span>${esc(mm[2])}`:esc(c)}</h2><small>${rows.length} 項${tot?'・合計 '+esc(tot):''}</small></div>`+(S.layout==='list'?listTable(rows,out):'<div class="grid">'+rows.map(i=>card(i,out[i.id])).join('')+'</div>');
+  }
+  $('#invBody').innerHTML=h;
+}
+function listTable(rows,out){
+  const ed=S.admin&&S.edit,all=!!S.q.trim(),inp=(i,f,v)=>`<input data-f="${f}" data-id="${esc(i.id)}" value="${esc(v)}" aria-label="${f}">`;
+  return `<div class="lst"><table class="stack"><thead><tr><th>照片</th><th>編號</th><th>品項名稱</th><th class="r">數量</th><th>小標籤</th><th>備註</th><th>狀態</th>${ed?'<th></th>':''}</tr></thead><tbody>`+rows.map(i=>{const o=out[i.id];
+    return `<tr ${S.admin&&assets?`data-drop="${esc(i.id)}"`:''} ${ed?'':`data-act="detail" data-id="${esc(i.id)}"`}><td><div class="th">${img(i.photo)?`<img src="${img(i.photo)}" alt="" loading="lazy">`:'無'}</div></td><td class="num">${esc(i.no)}${all?`<div class="sub">${esc(whName(i.wh))}</div>`:''}</td>
+    <td>${ed?inp(i,'name',i.name):`<b>${esc(i.name)}</b>`}</td><td class="r">${ed?inp(i,'qty',i.qty):esc(i.qty)}</td>
+    <td>${ed?inp(i,'tags',tagsOf(i).join('、')):`<div class="tgs">${tagsOf(i).map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`}</td>
+    <td>${ed?inp(i,'note',i.note||''):`<span class="sub">${esc(i.note||'')}</span>`}</td>
+    <td>${o?`<span class="tag out">借出中</span><div class="sub">${esc(o[0].borrower)}</div>`:'<span class="tag">在庫</span>'}</td>
+    ${ed?`<td class="r"><button class="link" data-act="photo" data-id="${esc(i.id)}">照片</button> <button class="link" data-act="editItem" data-id="${esc(i.id)}">更多</button><div class="saved sub" id="sv-${esc(i.id)}"></div></td>`:''}</tr>`}).join('')+'</tbody></table></div>';
+}
+function card(i,o){
+  const ph=`<div class="ph">${img(i.photo)?`<img src="${img(i.photo)}" alt="" loading="lazy">`:(i.photo?'照片載入中…':'尚無照片')}${o?'<span class="tag out">借出中</span>':''}</div>`;
+  const wh=S.q.trim()?`<span class="sub">${esc(whName(i.wh))}</span>`:'';
+  const dd=S.admin&&assets?`data-drop="${esc(i.id)}"`:'';
+  if(S.admin&&S.edit)return `<div class="it" ${dd} style="cursor:default">${ph}<div class="bd ed"><div class="code num">${esc(i.no)} ${wh}</div>
+    <label>品項名稱<input data-f="name" data-id="${esc(i.id)}" value="${esc(i.name)}"></label>
+    <label>數量<input data-f="qty" data-id="${esc(i.id)}" value="${esc(i.qty)}"></label>
+    <label>小標籤（用逗號分隔）<input data-f="tags" data-id="${esc(i.id)}" value="${esc(tagsOf(i).join('、'))}"></label>
+    <label>備註<input data-f="note" data-id="${esc(i.id)}" value="${esc(i.note||'')}"></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><button class="link" data-act="photo" data-id="${esc(i.id)}">${i.photo?'更換照片':'上傳照片'}</button><button class="link" data-act="editItem" data-id="${esc(i.id)}">更多設定</button><span class="saved" id="sv-${esc(i.id)}"></span></div></div></div>`;
+  return `<button class="it" ${dd} data-act="detail" data-id="${esc(i.id)}">${ph}<div class="bd"><div class="code num">${esc(i.no)} ${wh}</div><h3>${esc(i.name)}</h3><div class="qty">${esc(i.qty)}</div>${tagsOf(i).length?`<div class="tgs">${tagsOf(i).map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${i.note?`<div class="sub">${esc(i.note)}</div>`:''}</div></button>`;
+}
+function detail(i){
+  const o=openLoans().filter(l=>l.itemId===i.id),hist=S.loans.filter(l=>l.itemId===i.id).sort((a,b)=>(b.out||'').localeCompare(a.out||'')).slice(0,5);
+  const ed=S.admin&&assets;S.cur=i.id;
+  const pic=img(i.photo)?`<img class="big" src="${img(i.photo)}" alt="">`:'';
+  openModal(`${ed?`<div class="drop${pic?' has':''}" data-drop="${esc(i.id)}" data-act="photo" data-id="${esc(i.id)}" role="button" tabindex="0">${pic}<div class="dz"><b>把照片拖曳到這裡</b><span>或點一下選擇檔案・也可以直接貼上（Ctrl/⌘+V）</span></div></div>`:pic}<h2>${esc(i.name)}</h2>
+  <div class="sub">${esc(i.no)}・${esc(whName(i.wh))}・${esc(i.cat)}</div><div class="qty">數量：${esc(i.qty)}</div>
+  ${tagsOf(i).length?`<div class="tgs">${tagsOf(i).map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${i.note?`<div>備註：${esc(i.note)}</div>`:''}
+  <div>${o.length?o.map(l=>`<span class="tag out">借出中</span> ${esc(l.borrower)}${l.due?'・'+esc(l.due)+' 前歸還':''}`).join('<br>'):'<span class="tag">在庫</span>'}</div>
+  ${hist.length?`<div class="sub">最近借用：<br>${hist.map(l=>`${esc(l.out)} ${esc(l.borrower)}${l.ret?'（已還 '+esc(l.ret)+'）':''}`).join('<br>')}</div>`:''}`,null);
+  $('#macts').innerHTML=(S.admin?`<button type="button" class="btn ghost" data-act="editItem" data-id="${esc(i.id)}">編輯</button>`:'')+`<button type="button" class="btn ghost" data-act="close">關閉</button><button type="button" class="btn" data-act="borrow" data-id="${esc(i.id)}">申請借用</button>`;
+}
+async function shrink(file){
+  try{const bm=await createImageBitmap(file);const k=Math.min(1,1000/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.75));if(b)return[b,'image/jpeg']}catch(e){}
+  return[file,file.type];
+}
+async function setPhoto(id,file){
+  const it=S.items.find(i=>i.id===id);if(!assets)return notice('只有負責人可以上傳照片。');
+  const dz=document.querySelector('#modal:not([hidden]) .drop'),cd=document.querySelector(`.it[data-drop="${CSS.escape(id)}"],tr[data-drop="${CSS.escape(id)}"]`);
+  dz?.classList.add('busy');cd?.classList.add('busy');notice('照片上傳中…');
+  const done=()=>{dz?.classList.remove('busy');cd?.classList.remove('busy')};
+  try{const[b,t]=await shrink(file);const r=await assets.upload(b,{type:t});await db.doc('items/'+id).update({photo:r.id});if(it?.photo)assets.delete(it.photo).catch(()=>{});notice('');done();
+    if(!$('#modal').hidden&&S.cur===id&&it)detail({...it,photo:r.id})}
+  catch(x){done();notice(x?.code==='too_large'?'照片太大，請換一張。':x?.code==='unsupported_type'?'請上傳 JPG、PNG 或 WebP 照片。':'照片上傳失敗，請再試一次。')}
+}
+
+function rApply(){
+  const mine=S.reqs.filter(r=>r.uid&&r.uid===S.uid).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  const its=S.items.filter(i=>i.wh===S.wh).sort((a,b)=>String(a.no).localeCompare(String(b.no),'zh',{numeric:true}));
+  const no=S.canApply===false;
+  $('#v-apply').innerHTML=`${no?'<p class="note">你目前是「僅檢視」權限，無法遞交申請。請請倉庫擁有者把你的分享權限設為 Contributor。</p>':''}
+  <form class="form" id="applyForm"><div class="two"><label>申請人姓名<input name="name" required maxlength="40" value="${esc(myName())}"></label><label>聯絡方式（選填）<input name="contact" maxlength="60" placeholder="電話或 LINE"></label></div>
+  <p class="sub" style="margin:0">申請倉庫：<b>${esc(whName(S.wh))}</b>（在上方切換倉庫）</p>
+  <label>要借的物品<div class="picks">${its.length?its.map(i=>`<label><input type="checkbox" name="it" value="${esc(i.id)}" ${S.pre.has(i.id)?'checked':''}><span class="num">${esc(i.no)}</span> ${esc(i.name)} <span class="sub">${esc(i.qty)}</span></label>`).join(''):'<p class="sub">這個倉庫的清單還沒建立，請把物品寫在下方備註。</p>'}</div></label>
+  <div class="two"><label>借用日期<input type="date" name="from" required value="${today()}"></label><label>預計歸還日期<input type="date" name="to" required></label></div>
+  <label>用途<input name="purpose" required maxlength="120" placeholder="例如：聖誕活動布置"></label>
+  <label>數量或其他說明（選填）<textarea name="note" rows="2" maxlength="400"></textarea></label>
+  <div><button class="btn" ${no?'disabled':''}>遞交申請</button></div></form>
+  <div class="cat"><h2>我的申請</h2><small>${mine.length} 筆</small></div>
+  ${mine.length?'<div class="cards">'+mine.map(reqCard).join('')+'</div>':'<div class="empty">還沒有申請紀錄</div>'}`;
+}
+
+function reqCard(r){
+  const st=reqStatus(r),d=S.decs[r.id],[t,c]=ST[st];
+  const mine=r.uid&&r.uid===S.uid;
+  return `<article class="card"><h3>${esc(r.name)} <span class="tag ${c}">${t}</span><span class="sub">${esc(whName(r.wh))}</span></h3>
+  <div>${(r.items||[]).map(i=>esc(i.name)).join('、')||'（見說明）'}</div>
+  <div class="sub">${esc(r.from)} → ${esc(r.to)}・${esc(r.purpose)}${r.contact?'・'+esc(r.contact):''}</div>
+  ${r.note?`<div class="sub">說明：${esc(r.note)}</div>`:''}
+  ${d?`<div class="sub">${t}：${esc(who(d.by))}・${esc(d.at)}${d.comment?'・'+esc(d.comment):''}</div>`:''}
+  ${st==='pending'&&S.admin?`<div class="acts"><input id="cm-${esc(r.id)}" placeholder="審核備註（選填）"><button class="btn sm" data-act="approve" data-id="${esc(r.id)}">核准並登記借出</button><button class="btn sm ghost" data-act="reject" data-id="${esc(r.id)}">退回</button></div>`:''}
+  ${st==='pending'&&mine&&!S.admin?`<div class="acts"><button class="link" data-act="cancel" data-id="${esc(r.id)}">取消申請</button></div>`:''}</article>`;
+}
+
+function rReq(){
+  const list=S.reqs.filter(r=>S.rf==='all'||reqStatus(r)===S.rf).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  $('#v-requests').innerHTML=`<div class="bar"><div class="seg">${[['pending','待審核'],['approved','已核准'],['rejected','已退回'],['all','全部']].map(([k,t])=>`<button data-rf="${k}" aria-pressed="${S.rf===k}">${t}</button>`).join('')}</div></div>
+  ${S.admin?'':'<p class="sub">只有負責人（Editor）能審核申請。</p>'}
+  ${list.length?'<div class="cards">'+list.map(reqCard).join('')+'</div>':'<div class="empty">沒有符合的申請</div>'}`;
+}
+
+function rLoans(){
+  const t=today();
+  const list=S.loans.filter(l=>S.lf==='all'||(S.lf==='open'&&!l.ret)||(S.lf==='late'&&!l.ret&&l.due&&l.due<t)||(S.lf==='wh'&&l.wh===S.wh)).sort((a,b)=>(b.out||'').localeCompare(a.out||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
+  $('#v-loans').innerHTML=`<div class="bar"><div class="seg">${[['open','借出中'],['late','逾期未還'],['wh','本倉庫全部'],['all','所有倉庫']].map(([k,x])=>`<button data-lf="${k}" aria-pressed="${S.lf===k}">${x}</button>`).join('')}</div><span style="flex:1"></span>${S.admin?'<button class="btn" data-act="newLoan">登記借出</button>':''}</div>
+  ${list.length?`<table class="stack"><thead><tr><th>物品</th><th>借用人</th><th>倉庫</th><th>借出日</th><th>預計歸還</th><th>歸還日</th><th>經手人</th>${S.admin?'<th></th>':''}</tr></thead><tbody>`+
+  list.map(l=>`<tr class="${!l.ret&&l.due&&l.due<t?'late':''}"><td>${esc(l.itemName)}${l.qty?` <span class="sub">×${esc(l.qty)}</span>`:''}${l.purpose?`<div class="sub">${esc(l.purpose)}</div>`:''}</td><td>${esc(l.borrower)}</td><td>${esc(whName(l.wh))}</td><td class="num">${esc(l.out)}</td><td class="num">${esc(l.due||'—')}${!l.ret&&l.due&&l.due<t?' <span class="tag out">逾期</span>':''}</td><td>${l.ret?`<span class="num">${esc(l.ret)}</span>`:'<span class="tag out">未歸還</span>'}</td><td class="sub">借：${esc(who(l.outBy))}${l.ret?'<br>還：'+esc(who(l.retBy)):''}</td>${S.admin?`<td class="r">${l.ret?'':`<button class="btn sm" data-act="ret" data-id="${esc(l.id)}">登記歸還</button>`}</td>`:''}</tr>`).join('')+'</tbody></table>':'<div class="empty">沒有符合的紀錄</div>'}`;
+}
+
+function openModal(html,onSubmit){$('#mform').innerHTML=html+'<div class="acts" id="macts"></div>';modalSubmit=onSubmit;$('#modal').hidden=false;$('#mform').querySelector('input,select')?.focus()}
+function closeModal(){$('#modal').hidden=true;modalSubmit=null;S.cur=null}
+function acts(extra){$('#macts').innerHTML=(extra||'')+'<button type="button" class="btn ghost" data-act="close">取消</button><button class="btn">儲存</button>'}
+
+function itemModal(it){
+  const cats=[...new Set(S.items.filter(i=>i.wh===S.wh).map(i=>i.cat))];
+  openModal(`<h2>${it?'編輯品項':'新增品項'}・${esc(whName(S.wh))}</h2>
+  <label>分類<input name="cat" list="catl" required value="${esc(it?.cat||cats[0]||'')}"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+  <div class="two"><label>編號<input name="no" required value="${esc(it?.no||'')}"></label><label>數量<input name="qty" required value="${esc(it?.qty||'')}" placeholder="例如 3 組、待盤點"></label></div>
+  <label>品項名稱<input name="name" required value="${esc(it?.name||'')}"></label>
+  <label>小標籤（用逗號或頓號分隔）<input name="tags" value="${esc(it?tagsOf(it).join('、'):'')}" placeholder="例如 燈光、戶外"></label>
+  <label>備註（選填）<input name="note" value="${esc(it?.note||'')}"></label>
+  ${it?'':'<label>照片（選填）<input type="file" name="ph" accept="image/*"></label>'}`,async f=>{
+    const wh=it?.wh||S.wh,cat=f.cat.trim(),prev=S.items.find(i=>i.wh===wh&&i.cat===cat);
+    const order=prev?.catOrder??(Math.max(0,...S.items.filter(i=>i.wh===wh).map(i=>i.catOrder||0))+1);
+    const d={wh,cat,catOrder:order,no:f.no.trim(),name:f.name.trim(),qty:f.qty.trim(),tags:splitTags(f.tags),note:f.note.trim(),photo:it?.photo||'',updatedAt:new Date().toISOString()};
+    if(it)await db.doc('items/'+it.id).set(d);else{const ref=await db.collection('items').add(d);if(f.ph&&f.ph.size)await setPhoto(ref.id,f.ph)}
+  });
+  acts(it?`<button type="button" class="btn ghost" data-act="delItem" data-id="${esc(it.id)}" style="margin-right:auto">刪除</button>`:'');
+}
+
+function loanModal(){
+  const its=S.items.filter(i=>i.wh===S.wh);
+  openModal(`<h2>登記借出・${esc(whName(S.wh))}</h2>
+  <label>物品<select name="item" required>${its.map(i=>`<option value="${esc(i.id)}">${esc(i.no)} ${esc(i.name)}</option>`).join('')}<option value="">其他（手動填寫）</option></select></label>
+  <label>其他物品名稱（上面選「其他」時填）<input name="other"></label>
+  <div class="two"><label>借用人<input name="borrower" required></label><label>數量（選填）<input name="qty"></label></div>
+  <div class="two"><label>借出日期<input type="date" name="out" required value="${today()}"></label><label>預計歸還<input type="date" name="due"></label></div>
+  <label>用途（選填）<input name="purpose"></label>`,async f=>{
+    const it=S.items.find(i=>i.id===f.item);const nm=it?it.name:f.other.trim();if(!nm)throw new Error('請選擇或填寫物品');
+    await db.collection('loans').add({wh:S.wh,itemId:it?.id||'',itemName:nm,borrower:f.borrower.trim(),qty:f.qty.trim(),out:f.out,due:f.due||'',ret:'',purpose:f.purpose.trim(),reqId:'',outBy:S.uid,retBy:'',createdAt:new Date().toISOString()});
+  });acts();
+}
+
+function whModal(){
+  const w=S.whs[S.wh]||{};
+  openModal(`<h2>${esc(whName(S.wh))}資訊</h2><label>盤點日期<input name="date" value="${esc(w.date||'')}" placeholder="例如 115年12月1日"></label><label>負責人<input name="managers" value="${esc(w.managers||'')}" placeholder="姓名，以頓號分隔"></label>`,async f=>{
+    await db.doc('warehouses/'+S.wh).set({name:whName(S.wh),date:f.date.trim(),managers:f.managers.trim()});
+  });acts();
+}
+
+const fail=e=>notice(e?.code==='permission-denied'?'沒有權限執行這個動作（請確認你在名單內）。':e?.code==='invalid_argument'?'沒有權限執行這個動作，或資料格式有誤。':e?.code==='quota_exceeded'?'資料庫已滿，請刪除舊資料後再試。':(e?.message||'儲存失敗，請稍後再試。'));
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act],[data-wh],[data-rf],[data-lf],[data-cat],[data-tag]');if(!b)return;
+  if(b.dataset.wh){S.wh=b.dataset.wh;S.cat='';S.tag='';S.pre.clear();try{localStorage.setItem('wh',S.wh)}catch(x){}return render()}
+  if('cat' in b.dataset){S.cat=b.dataset.cat;S.tag='';return rInv()}
+  if('tag' in b.dataset){S.tag=S.tag===b.dataset.tag?'':b.dataset.tag;return rInv()}
+  if(b.dataset.act==='detail'){const i=S.items.find(x=>x.id===b.dataset.id);return i&&detail(i)}
+  if(b.dataset.act==='borrow'){const i=S.items.find(x=>x.id===b.dataset.id);if(!i)return;closeModal();if(i.wh!==S.wh){S.wh=i.wh;S.pre.clear()}S.pre.add(i.id);location.hash='#apply';return render()}
+  if(b.dataset.act==='layout'){S.layout=b.dataset.v;try{localStorage.setItem('layout',S.layout)}catch(x){}return rInv()}
+  if(b.dataset.act==='copyLink'){const t=location.origin+location.pathname;try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent='已複製 ✓'}catch(x){$('#cpMsg').textContent=t}return}
+  if(b.dataset.act==='copyEmails'){const t=S.staff.map(p=>p.email).join(', ');try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent='已複製 ✓'}catch(x){$('#cpMsg').textContent=t}return}
+  if(b.dataset.act==='toggleAdmin'||b.dataset.act==='rmStaff'){if(!S.owner||!db)return;const i=+b.dataset.i,L=S.staff.map(p=>({...p}));if(!L[i])return;
+    if(b.dataset.act==='toggleAdmin')L[i].admin=!L[i].admin;else{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='確定移除？';return}L.splice(i,1)}
+    b.disabled=true;try{await saveStaff(L)}catch(x){fail(x);b.disabled=false}return}
+  if(b.dataset.act==='editMode'){S.edit=!S.edit;return rInv()}
+  if(b.dataset.act==='photo'){photoFor=b.dataset.id;return $('#pf').click()}
+  if(b.dataset.rf){S.rf=b.dataset.rf;return render()}
+  if(b.dataset.lf){S.lf=b.dataset.lf;return render()}
+  const a=b.dataset.act,id=b.dataset.id;
+  if(a==='close')return closeModal();
+  if(!db)return notice('資料庫尚未連線。');
+  try{
+    if(a==='addItem')itemModal();
+    else if(a==='editItem')itemModal(S.items.find(i=>i.id===id));
+    else if(a==='newLoan')loanModal();
+    else if(a==='delItem'){if(b.dataset.sure){await db.doc('items/'+id).delete();closeModal()}else{b.dataset.sure=1;b.textContent='再按一次確認刪除'}}
+    else if(a==='ret'){if(b.dataset.sure){b.disabled=true;await db.doc('loans/'+id).update({ret:today(),retBy:S.uid})}else{b.dataset.sure=1;b.textContent='確認歸還？'}}
+    else if(a==='cancel'){await db.doc('requests/'+id).update({cancelled:true})}
+    else if(a==='approve'||a==='reject'){
+      const r=S.reqs.find(x=>x.id===id);if(!r)return;b.disabled=true;
+      const comment=($('#cm-'+CSS.escape(id))?.value||'').trim();
+      if(a==='approve'){const list=r.items?.length?r.items:[{id:'',name:r.note||'（見申請說明）'}];
+        for(const it of list)await db.collection('loans').add({wh:r.wh,itemId:it.id||'',itemName:it.name,borrower:r.name,qty:'',out:r.from,due:r.to,ret:'',purpose:r.purpose,reqId:r.id,outBy:S.uid,retBy:'',createdAt:new Date().toISOString()});}
+      await db.doc('decisions/'+id).set({status:a==='approve'?'approved':'rejected',comment,by:S.uid,at:today()});
+    }
+    else if(a==='editWh')whModal();
+  }catch(x){fail(x);b.disabled=false}
+});
+$('#editWh').dataset.act='editWh';
+
+$('#q').addEventListener('input',e=>{S.q=e.target.value;$('#qx').hidden=!S.q;if(S.view!=='inventory')location.hash='#inventory';else rInv()});
+$('#qx').addEventListener('click',()=>{S.q='';$('#q').value='';$('#qx').hidden=true;rInv()});
+$('#pf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&photoFor)setPhoto(photoFor,f)});
+document.addEventListener('change',async e=>{
+  const t=e.target,f=t.dataset?.f,id=t.dataset?.id;if(!f||!id||!db)return;
+  const v=f==='tags'?splitTags(t.value):t.value.trim();
+  if(f==='name'&&!v){t.value=S.items.find(i=>i.id===id)?.name||'';return}
+  const sv=document.getElementById('sv-'+id);if(sv)sv.textContent='儲存中…';
+  try{await db.doc('items/'+id).update({[f]:v,updatedAt:new Date().toISOString()});const s2=document.getElementById('sv-'+id);if(s2)s2.textContent='已儲存 ✓'}catch(x){fail(x)}
+});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(S.hold&&!document.activeElement?.dataset?.f){S.hold=false;if(S.view==='inventory')rInv()}},0));
+$('#mform').addEventListener('submit',async e=>{e.preventDefault();if(!modalSubmit)return;const f=Object.fromEntries(new FormData(e.target));const btn=e.submitter;if(btn)btn.disabled=true;try{await modalSubmit(f);closeModal();notice('')}catch(x){fail(x);if(btn)btn.disabled=false}});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+const dropT=e=>S.admin&&assets?e.target.closest?.('[data-drop]'):null;
+const clearOver=k=>document.querySelectorAll('.over').forEach(x=>x!==k&&x.classList.remove('over'));
+document.addEventListener('dragover',e=>{e.preventDefault();const t=dropT(e);clearOver(t);if(t){t.classList.add('over');e.dataTransfer.dropEffect='copy'}else e.dataTransfer.dropEffect='none'});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)clearOver(null)});
+document.addEventListener('drop',e=>{e.preventDefault();clearOver(null);const t=dropT(e);if(!t)return;const f=[...(e.dataTransfer?.files||[])].find(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name));if(f)setPhoto(t.dataset.drop,f);else notice('請拖入圖片檔（JPG、PNG 或 WebP）。')});
+document.addEventListener('paste',e=>{if($('#modal').hidden||!S.cur||!S.admin||!assets)return;const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();setPhoto(S.cur,f)}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('drop')){e.preventDefault();e.target.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='staffForm'){e.preventDefault();if(!S.owner||!db)return;const f=new FormData(e.target),n=String(f.get('n')).trim(),em=String(f.get('e')).trim().toLowerCase();
+    if(S.staff.some(p=>String(p.email).toLowerCase()===em))return notice('這個 Email 已經在名單裡了。');
+    try{await saveStaff([...S.staff,{name:n,email:em,admin:false}]);e.target.reset();notice('')}catch(x){fail(x)}return}
+  if(e.target.id==='bulkForm'){e.preventDefault();if(!S.owner||!db)return;const have=new Set(S.staff.map(p=>String(p.email).toLowerCase())),add=[],bad=[];
+    for(const line of String(new FormData(e.target).get('t')).split(/\n+/)){const l=line.trim();if(!l)continue;const m=/^(.+?)[\s,，、\t]+([^\s,，、]+@[^\s,，、]+)$/.exec(l);if(!m){bad.push(l);continue}const e2=m[2].toLowerCase();if(have.has(e2))continue;have.add(e2);add.push({name:m[1].trim(),email:e2,admin:false})}
+    if(!add.length)return notice(bad.length?'看不懂這幾行：'+bad.join('、'):'沒有新的老師要加入。');
+    try{await saveStaff([...S.staff,...add]);e.target.reset();notice('已加入 '+add.length+' 位老師'+(bad.length?'；看不懂的行：'+bad.join('、'):'。'))}catch(x){fail(x)}return}
+  if(e.target.id!=='applyForm')return;e.preventDefault();if(!db)return notice('資料庫尚未連線。');
+  const fd=new FormData(e.target),ids=fd.getAll('it');
+  const items=ids.map(i=>S.items.find(x=>x.id===i)).filter(Boolean).map(i=>({id:i.id,name:i.no+' '+i.name}));
+  const d={wh:S.wh,name:fd.get('name').trim(),contact:fd.get('contact').trim(),items,from:fd.get('from'),to:fd.get('to'),purpose:fd.get('purpose').trim(),note:fd.get('note').trim(),uid:S.uid||'',cancelled:false,createdAt:new Date().toISOString()};
+  if(!items.length&&!d.note)return notice('請勾選物品，或在說明欄寫下要借的東西。');
+  if(d.to<d.from)return notice('歸還日期不能早於借用日期。');
+  const btn=e.target.querySelector('button');btn.disabled=true;
+  try{await db.collection('requests').add(d);S.pre.clear();e.target.reset();notice('申請已送出，負責人審核後會顯示在「我的申請」。')}catch(x){if(x?.code==='invalid_argument'){S.canApply=false;render()}fail(x)}
+  btn.disabled=false;
+});
+
+function route(){const h=location.hash.slice(1);S.view=VIEWS.includes(h)?h:'inventory';notice('');render()}
+addEventListener('hashchange',route);route();
+
+const SEED_ITEMS=[{"id": "hs01", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A01", "name": "唐老鴨", "qty": "1", "tags": ["迪士尼", "人偶表演"], "note": "", "photo": ""}, {"id": "hs02", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A02", "name": "布魯托", "qty": "1", "tags": ["迪士尼", "人偶表演"], "note": "", "photo": ""}, {"id": "hs03", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A03", "name": "米妮", "qty": "1", "tags": ["迪士尼", "人偶表演"], "note": "", "photo": ""}, {"id": "hs04", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A04", "name": "米奇", "qty": "2", "tags": ["迪士尼", "人偶表演"], "note": "", "photo": ""}, {"id": "hs06", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A05", "name": "史迪奇", "qty": "1", "tags": ["迪士尼", "人偶表演"], "note": "", "photo": ""}, {"id": "hs09", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A06", "name": "維尼熊", "qty": "1", "tags": ["迪士尼", "人偶表演"], "note": "", "photo": ""}, {"id": "hs05", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A07", "name": "熊抱哥", "qty": "1", "tags": ["卡通明星", "人偶表演"], "note": "", "photo": ""}, {"id": "hs07", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A08", "name": "湯姆貓", "qty": "1", "tags": ["卡通明星", "人偶表演"], "note": "", "photo": ""}, {"id": "hs08", "wh": "huashan", "cat": "A 布偶裝", "catOrder": 1, "no": "A09", "name": "佩佩豬", "qty": "1", "tags": ["卡通明星", "人偶表演"], "note": "", "photo": ""}, {"id": "hs11", "wh": "huashan", "cat": "B 燈光影音", "catOrder": 2, "no": "B01", "name": "投影機", "qty": "待盤點", "tags": ["影音", "電器"], "note": "", "photo": ""}, {"id": "hs13", "wh": "huashan", "cat": "B 燈光影音", "catOrder": 2, "no": "B02", "name": "燈具", "qty": "多個", "tags": ["燈光", "電器"], "note": "", "photo": ""}, {"id": "hs14", "wh": "huashan", "cat": "B 燈光影音", "catOrder": 2, "no": "B03", "name": "蔡老師的 PAR 燈", "qty": "待盤點", "tags": ["燈光", "電器", "私人物品"], "note": "蔡老師所有，借用前請先告知", "photo": ""}, {"id": "hs23", "wh": "huashan", "cat": "C 活動攤位與遊戲", "catOrder": 3, "no": "C01", "name": "木頭攤位架", "qty": "3 組", "tags": ["攤位", "戶外活動"], "note": "", "photo": ""}, {"id": "hs15", "wh": "huashan", "cat": "C 活動攤位與遊戲", "catOrder": 3, "no": "C02", "name": "兒童節改裝冰淇淋車", "qty": "待盤點", "tags": ["攤位", "餐飲", "戶外活動"], "note": "", "photo": ""}, {"id": "hs12", "wh": "huashan", "cat": "C 活動攤位與遊戲", "catOrder": 3, "no": "C03", "name": "蜜汁燒烤機", "qty": "待盤點", "tags": ["餐飲", "電器"], "note": "", "photo": ""}, {"id": "hs10", "wh": "huashan", "cat": "C 活動攤位與遊戲", "catOrder": 3, "no": "C04", "name": "泡泡機", "qty": "待盤點", "tags": ["氣氛效果", "電器", "戶外活動"], "note": "", "photo": ""}, {"id": "hs24", "wh": "huashan", "cat": "C 活動攤位與遊戲", "catOrder": 3, "no": "C05", "name": "指針遊戲轉盤", "qty": "待盤點", "tags": ["遊戲", "攤位"], "note": "", "photo": ""}, {"id": "hs16", "wh": "huashan", "cat": "D 工程材料與工具", "catOrder": 4, "no": "D01", "name": "水泥材料", "qty": "待盤點", "tags": ["建材"], "note": "", "photo": ""}, {"id": "hs17", "wh": "huashan", "cat": "D 工程材料與工具", "catOrder": 4, "no": "D02", "name": "藍色帆布", "qty": "待盤點", "tags": ["遮蔽防水", "戶外活動"], "note": "", "photo": ""}, {"id": "hs18", "wh": "huashan", "cat": "D 工程材料與工具", "catOrder": 4, "no": "D03", "name": "膠條", "qty": "待盤點", "tags": ["黏貼固定", "耗材"], "note": "", "photo": ""}, {"id": "hs19", "wh": "huashan", "cat": "D 工程材料與工具", "catOrder": 4, "no": "D04", "name": "裁紙刀", "qty": "1", "tags": ["手工具"], "note": "", "photo": ""}, {"id": "hs25", "wh": "huashan", "cat": "E 行政文具", "catOrder": 5, "no": "E01", "name": "姓名貼紙機", "qty": "待盤點", "tags": ["機器", "姓名標籤"], "note": "", "photo": ""}, {"id": "hs26", "wh": "huashan", "cat": "E 行政文具", "catOrder": 5, "no": "E02", "name": "姓名貼紙", "qty": "待盤點", "tags": ["耗材", "姓名標籤"], "note": "", "photo": ""}, {"id": "hs27", "wh": "huashan", "cat": "F 紙張", "catOrder": 6, "no": "F01", "name": "A4 紙張", "qty": "20 箱", "tags": ["影印紙", "耗材"], "note": "", "photo": ""}, {"id": "hs28", "wh": "huashan", "cat": "F 紙張", "catOrder": 6, "no": "F02", "name": "B4 紙張", "qty": "14 箱", "tags": ["影印紙", "耗材"], "note": "", "photo": ""}, {"id": "hs29", "wh": "huashan", "cat": "F 紙張", "catOrder": 6, "no": "F03", "name": "B5 紙張", "qty": "4 箱", "tags": ["影印紙", "耗材"], "note": "", "photo": ""}, {"id": "hs30", "wh": "huashan", "cat": "F 紙張", "catOrder": 6, "no": "F04", "name": "A5 紙張", "qty": "3 箱", "tags": ["影印紙", "耗材"], "note": "", "photo": ""}];
+const SEED_STAFF=[];
+let started=false,dataOn=false;
+function wrapDoc(p){const[c,id]=p.split('/');const r=FS.collection('wh_'+c).doc(id);return{set:d=>r.set(d),update:d=>r.update(d),delete:()=>r.delete(),get:()=>r.get(),
+  onSnapshot:(f,e)=>r.onSnapshot(s=>f({exists:s.exists,data:()=>s.data()}),e)}}
+function wrapCol(c){const r=FS.collection('wh_'+c);return{doc:id=>wrapDoc(c+'/'+id),add:async d=>{const x=await r.add(d);return{id:x.id}},
+  onSnapshot:(f,e)=>r.onSnapshot(s=>f({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache}}),e)}}
+const toDataURL=b=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)});
+const gate=(v,msg)=>{document.body.classList.add('out');for(const k of['login','verify','setup'])$('#'+k).hidden=k!==v;$('#gmsg').textContent=msg||''};
+function startData(u){
+  if(started)return;started=true;
+  S.email=String(u.email||'').toLowerCase();S.uid=S.email;S.plat=true;S.cw=true;
+  db={collection:wrapCol,doc:wrapDoc};
+  assets={upload:async b=>{const d=await toDataURL(b);if(d.length>950000)throw{code:'too_large'};const x=await FS.collection('wh_photos').add({d,by:S.email,at:Date.now()});PH[x.id]=d;return{id:x.id}},
+    delete:async id=>{await FS.collection('wh_photos').doc(id).delete()}};
+  $('#who').textContent=S.email;$('#logout').hidden=false;$('#role').textContent='讀取中…';
+  db.doc('settings/staff').onSnapshot(d=>{
+    if(!d.exists){S.staff=[];S.ownerEmail='';gate('setup');$('#role').textContent='尚未設定';return}
+    const x=d.data()||{};S.staff=Array.isArray(x.list)?x.list:[];S.ownerEmail=String(x.owner||'').toLowerCase();S.owner=!!S.email&&S.ownerEmail===S.email;
+    const inList=S.owner||(Array.isArray(x.emails)&&x.emails.includes(S.email));
+    if(!inList){gate('login','這個帳號（'+S.email+'）還沒在名單上，請 Maggie 在「權限設定」把你加進去。');$('#login').hidden=true;$('#role').textContent='沒有權限';return}
+    document.body.classList.remove('out');startSubs();render();
+  },e=>gate('login','讀取失敗：'+(e.code||e.message)+'。如果是 permission-denied，請確認 Firebase 規則已加入倉庫管理的段落。'));
+}
+function startSubs(){
+  if(dataOn)return;dataOn=true;
+  const timer=setTimeout(()=>{if(!S.ready)notice('資料暫時讀取不到，請稍候或檢查網路。')},10000);
+  const done=()=>{if(!S.ready){S.ready=true;clearTimeout(timer);notice('')}};
+  const sub=(col,fn)=>db.collection(col).onSnapshot(s=>{fn(s.docs.map(d=>({id:d.id,...d.data()})));if(col==='items')done();render()},e=>{done();fail(e)});
+  sub('warehouses',a=>{S.whs=Object.fromEntries(a.map(w=>[w.id,w]))});
+  sub('items',a=>{S.items=a});
+  sub('requests',a=>{S.reqs=a});
+  sub('decisions',a=>{S.decs=Object.fromEntries(a.map(d=>[d.id,d]))});
+  sub('loans',a=>{S.loans=a});
+}
+async function doSetup(){
+  const b=$('#doSetup'),nm=$('#ownName').value.trim()||'擁有者';b.disabled=true;b.textContent='設定中…';
+  try{
+    const list=[{name:nm,email:S.email,admin:true},...SEED_STAFF.filter(p=>em(p)!==S.email)];
+    await FS.collection('wh_settings').doc('staff').set({owner:S.email,list,emails:list.map(em),admins:list.filter(x=>x.admin).map(em)});
+    const bt=FS.batch();
+    for(const it of SEED_ITEMS){const{id,...d}=it;bt.set(FS.collection('wh_items').doc(id),{...d,updatedAt:new Date().toISOString()})}
+    bt.set(FS.collection('wh_warehouses').doc('huashan'),{name:'華山倉庫',date:'115年12月1日',managers:''});
+    await bt.commit();
+  }catch(x){b.disabled=false;b.textContent='再試一次';$('#gmsg').textContent='設定失敗：'+(x.code||x.message)+'。請確認 Firebase 規則已加入倉庫管理的段落。'}
+}
+if(window.firebase&&window.FIREBASE_CONFIG){
+  firebase.initializeApp(FIREBASE_CONFIG);window.FS=firebase.firestore();const auth=firebase.auth();
+  if(/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|; wv\)/i.test(navigator.userAgent||''))$('#inapp').hidden=false;
+  const gm=t=>$('#gmsg').textContent=t;
+  $('#doSetup').onclick=doSetup;
+  const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+  $('#gLogin').onclick=()=>{gm('');auth.signInWithPopup(prov).catch(e=>gm(e.code==='auth/popup-blocked'?'登入視窗被擋住了，請再按一次。iPhone 請到「設定 → Safari」關掉「阻擋彈出式視窗」。':e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'?'登入視窗被關掉了，請再按一次。':'登入失敗，請改用 Safari 或 Chrome 再試一次。（'+(e.code||e.message)+'）'))};
+  const PE={'auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/weak-password':'密碼至少要 6 個字','auth/email-already-in-use':'這個 Email 已經建立過帳號，請直接按「登入」。','auth/invalid-credential':'Email 或密碼不對','auth/wrong-password':'密碼不對','auth/user-not-found':'這個 Email 還沒建立帳號','auth/too-many-requests':'嘗試太多次了，請等幾分鐘再試','auth/operation-not-allowed':'Firebase 還沒開啟 Email 登入，請通知 Maggie'};
+  const pe=e=>gm(PE[e.code]||('登入失敗：'+(e.code||e.message)));const pv=()=>[$('#pwE').value.trim().toLowerCase(),$('#pwP').value];const cu={url:location.origin+location.pathname};
+  $('#pwIn').onclick=()=>{const[e,p]=pv();gm('');auth.signInWithEmailAndPassword(e,p).catch(pe)};
+  $('#pwUp').onclick=()=>{const[e,p]=pv();gm('');auth.createUserWithEmailAndPassword(e,p).then(c=>c.user.sendEmailVerification(cu)).catch(pe)};
+  $('#pwFg').onclick=()=>{const[e]=pv();if(!e)return gm('請先填 Email，再按「忘記密碼」');auth.sendPasswordResetEmail(e,cu).then(()=>gm('已寄出重設密碼的信，請到信箱查看。')).catch(pe)};
+  $('#vDone').onclick=async()=>{const u=auth.currentUser;if(!u)return;await u.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);startData(auth.currentUser)}else gm('還沒驗證成功，請先按信裡的連結。')};
+  $('#vRe').onclick=()=>{const u=auth.currentUser;if(u)u.sendEmailVerification(cu).then(()=>gm('已重寄，請到信箱查看。')).catch(pe)};
+  $('#logout').onclick=()=>auth.signOut().then(()=>location.reload());
+  auth.onAuthStateChanged(u=>{
+    if(u&&!u.emailVerified&&u.providerData.some(p=>p.providerId==='password')){gate('verify');$('#vMail').textContent=u.email;$('#logout').hidden=false;$('#role').textContent='等待驗證 Email';return}
+    if(u)return startData(u);
+    gate('login');$('#role').textContent='尚未登入';
+  });
+}else{$('#role').textContent='無法載入';$('#gmsg').textContent='登入功能載入失敗，請重新整理頁面。'}
+}
+</script>
+</body></html>
