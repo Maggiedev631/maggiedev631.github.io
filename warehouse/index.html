@@ -12,11 +12,11 @@
 :root{color-scheme:light;--bg:#ffffff;--ink:#3b3735;--mute:#7a7069;--kraft:#d63f97;--bink:#ffffff;--mag:#d63f97;--mag2:#b8287f;--pane:#fde8f3;--line:#f2d9e7;--hot:#e8473a;--blue:#2f8fd8;--card:#ffffff;--soft:#fff7fb;--grey:#6b6560}
 :root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--soft);color:var(--ink);font:17px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 .num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.wrap{max-width:1560px;margin:0 auto;padding:0 max(4vw,16px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>
@@ -32,11 +32,11 @@ window.FIREBASE_CONFIG={apiKey:"AIzaSyCMLopKavGeDAZn3fQH12oCQarA8FgbP1k",authDom
 .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:28px}
 .top .wrap{padding-bottom:22px}
 .brand{display:inline-block;color:var(--mag2);background:var(--pane);font-weight:700;font-size:13px;letter-spacing:.06em;padding:3px 12px;border-radius:99px}
-.logo{margin:10px 0 0;font-size:clamp(34px,6vw,56px);line-height:1.05;font-weight:900;color:#3a2834;text-wrap:balance}
+.logo{margin:10px 0 0;font-size:clamp(36px,6vw,64px);line-height:1.05;font-weight:900;color:#3a2834;text-wrap:balance}
 .logo::after{content:"";display:block;width:64px;height:6px;margin-top:12px;border-radius:6px;background:linear-gradient(90deg,var(--mag) 0 60%,var(--blue) 60% 80%,#f6b73c 80%)}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:14px 0 4px;font-size:15px;color:var(--mute)}
 .role{display:inline-block;padding:2px 12px;background:#fff;border:1.5px solid var(--line);color:var(--mag2);border-radius:99px;font-size:13px;font-weight:700}
-.art{flex:none;width:clamp(130px,26vw,280px);height:auto}
+.art{flex:none;width:clamp(130px,24vw,340px);height:auto}
 .art .pl{animation:fly 6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes fly{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(4px,-6px) rotate(-4deg)}}
 .whs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -103,7 +103,7 @@ body.out main>*:not(#gate){display:none!important}body:not(.out) #gate{display:n
         <label style="display:grid;gap:4px;font-weight:700">6 位數密碼<input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••••"></label>
         <button class="btn gbtn" id="lgBtn" type="button">登入</button>
       </div>
-      <p class="sub" style="margin-top:14px">忘記密碼請找 Maggie 重設。</p>
+      <p class="sub" style="margin-top:14px">忘記或要換密碼，請找 Maggie 重設。</p>
     </div>
     <div id="setup" hidden><h2>第一次設定</h2><p style="margin-bottom:8px">倉庫系統還沒有擁有者。設定好你的名字和 6 位數密碼，你就是擁有者，系統會自動建立華山倉庫 27 項物品。</p>
       <div class="pw" style="text-align:left">
@@ -141,14 +141,14 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .chips button{min-height:38px;padding:3px 15px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:500}.chips button:hover{border-color:var(--mag)}
 .chips button[aria-pressed=true]{background:var(--kraft);border-color:var(--kraft);color:var(--bink);font-weight:700}
 .chips .k{color:var(--mute);font-size:13px;align-self:center;margin-right:4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
 .it{background:var(--card);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 4px 14px rgb(214 63 151/.07);transition:transform .15s,box-shadow .15s;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;text-align:left;padding:0}
 .it:hover{border-color:var(--mag);transform:translateY(-3px);box-shadow:0 10px 22px rgb(214 63 151/.15)}
 .ph{aspect-ratio:4/3;background:var(--pane);display:grid;place-items:center;position:relative;color:var(--mute);font-size:13px}
 .ph img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .ph .tag{position:absolute;top:8px;left:8px}
 .bd{padding:10px 12px 12px;display:grid;gap:3px}
-.bd h3{margin:0;font-size:17px;line-height:1.3}
+.bd h3{margin:0;font-size:19px;line-height:1.3}
 .code{font-size:14px;color:var(--mute)}
 .qty{font-weight:700}
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.tgs span{font-size:12px;padding:0 7px;border-radius:5px;background:var(--pane);color:var(--mute)}
@@ -205,7 +205,7 @@ tr.late td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .steps ol{margin:6px 0 0;padding-left:22px}.steps li{margin:4px 0}
 </style>
 <section id="v-perm" hidden></section>
-<p class="sub" style="margin:40px 0 30px">管理者可以新增、修改、上傳照片、審核和登記借還；其他老師可以查看清單並遞交借用申請。</p>
+<p class="sub" style="margin:40px 0 30px">一般老師可以查看物品清單、遞交借用申請；管理者另外可以修改清單、審核和登記借還。</p>
 </main>
 
 <style>
@@ -240,8 +240,8 @@ function rPerm(){
   const L=S.staff;
   $('#v-perm').innerHTML=`<div class="steps"><b>怎麼新增老師</b><ol>
   <li>在下面填老師名字和一組 6 位數密碼，按「新增老師」，再把密碼告訴那位老師。</li>
-  <li>老師打開網站，選自己的名字、輸入密碼就能登入；登入後可以按上方的「改密碼」換成自己的。</li>
-  <li>切換「管理者」：只有管理者可以新增、修改、上傳照片、審核和登記借還；其他老師可以查看清單和申請借用。</li></ol>
+  <li>老師打開網站，選自己的名字、輸入密碼就能登入。老師不能自己改密碼；忘記或要換密碼，由你在這裡按「重設密碼」。</li>
+  <li>切換「管理者」：管理者可以新增、修改、上傳照片、審核和登記借還；一般老師只看得到「物品清單」和「借用申請」兩個分頁。</li></ol>
   <div class="bar" style="margin:12px 0 0"><button class="btn ghost sm" data-act="copyLink">複製網站連結</button><span class="sub" id="cpMsg"></span></div></div>
   <div class="perm"><table class="stack"><thead><tr><th>老師</th><th>權限</th><th></th></tr></thead><tbody>${L.map((p,i)=>`<tr><td><b>${esc(p.name)}</b>${em(p)===S.ownerEmail?' <span class="sub">（擁有者）</span>':''}</td><td>${em(p)===S.ownerEmail?'<span class="sw" aria-pressed="true" style="display:inline-block">✓ 擁有者</span>':`<button class="sw" data-act="toggleAdmin" data-i="${i}" aria-pressed="${!!p.admin}">${p.admin?'✓ 管理者':'一般（可申請）'}</button>`}</td><td class="r">${em(p)===S.ownerEmail?'':`<button class="link" data-act="resetPin" data-i="${i}">重設密碼</button>　<button class="link" data-act="rmStaff" data-i="${i}">移除</button>`}</td></tr>`).join('')}</tbody></table></div>
   <form class="form" id="staffForm" style="max-width:none"><div class="two"><label>老師名字<input name="n" required maxlength="30"></label><label>6 位數密碼<input name="p" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="例如 135790"></label></div><div><button class="btn">新增老師</button></div></form>
@@ -271,7 +271,8 @@ function render(){
   const mg=S.staff.filter(p=>p.admin).map(p=>p.name);
   $('#whMgr').textContent='負責人：'+(S.whs[wh]?.managers||mg.join('、')||'尚未設定');
   $('#role').textContent=!db?'離線':S.admin?'負責人・可編輯':S.canApply===false?'僅供檢視':'可申請借用';
-  $('#permTab').hidden=!S.owner;const V=S.view==='perm'&&!S.owner?'inventory':S.view;
+  $('#permTab').hidden=!S.owner;for(const k of['requests','loans'])$(`#tabs a[href="#${k}"]`).hidden=!S.admin;$('#chPin').hidden=!S.owner||!db;
+  const V=(S.view==='perm'&&!S.owner)||(['requests','loans'].includes(S.view)&&!S.admin)?'inventory':S.view;
   $('#editWh').hidden=!S.admin;
   $('#whs').innerHTML=WHS.map(w=>`<button data-wh="${w.id}" aria-pressed="${w.id===wh}">${esc(whName(w.id))}</button>`).join('');
   $('#sItems').textContent=its.length;$('#sOut').textContent=ol.length;$('#sPend').textContent=pend.length;
@@ -547,7 +548,7 @@ function startData(u){
   db={collection:wrapCol,doc:wrapDoc};
   assets={upload:async b=>{const d=await toDataURL(b);if(d.length>950000)throw{code:'too_large'};const x=await FS.collection('wh_photos').add({d,by:S.email,at:Date.now()});PH[x.id]=d;return{id:x.id}},
     delete:async id=>{await FS.collection('wh_photos').doc(id).delete()}};
-  $('#logout').hidden=false;$('#chPin').hidden=false;$('#role').textContent='讀取中…';gate('wait');
+  $('#logout').hidden=false;$('#role').textContent='讀取中…';gate('wait');
   const wt=setTimeout(()=>{if(!S.staffLoaded)$('#waitMsg').textContent='等了 10 秒還連不到資料庫，請確認 Firebase 規則已更新並按「發布」，再重新整理這一頁。'},10000);
   db.doc('settings/staff').onSnapshot(d=>{S.staffLoaded=true;clearTimeout(wt);
     if(!d.exists){S.staff=[];S.ownerEmail='';gate('setup');$('#ownPin').closest('label').hidden=true;$('#ownPin2').closest('label').hidden=true;$('#role').textContent='尚未設定';return}
